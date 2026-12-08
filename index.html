@@ -331,7 +331,7 @@ var sl=SL_DATA.map(function(x,i){return{id:i,gnr:x[0],name:x[1],vor:x[2],datum:x
 var nv=NV_DATA.map(function(x,i){return{id:i,gnr:x[0],name:x[1],vor:x[2],monat:x[3],art:x[4],mb:x[5],aufnahme:x[6],kaufpreis:x[7],sl:x[8],gesamt:x[9],bezahlt:x[10]};});
 var ku=KU_DATA.map(function(x,i){return{id:i,gnr:x[0],name:x[1],vor:x[2],grund:x[3],uebergabe:x[4],off_ford:x[5],sl_verr:x[6],rest:x[7],bemerkung:x[8]};});
 // v6: Basisdaten IMMER aus Base64 + user-extra getrennt
-['kgv_v3','kgv_v4','kgv_v5','kgv_e','kgv_sl2','kgv_nv2'].forEach(function(k){localStorage.removeItem(k);});
+['kgv_v3','kgv_v4','kgv_v5','kgv_e'].forEach(function(k){localStorage.removeItem(k);});
 lsSet('kgv_v6',1);
 var _base=kbdata.entries;
 var _delIds=lsGet('kgv_del')||[];
@@ -979,8 +979,8 @@ function mbClose(){
 
 
 function doBackup(){
-  var keys=['kgv_extra','kgv_del','kgv_e_ov','kgv_o','kgv_o25','kgv_nv_ov','kgv_nv_new',
-    'kgv_sl_ov','kgv_sl_new','kgv_ku2','kgv_mb_ov','kgv_c','kgv_notizen','kgv_schuldner'];
+  var keys=['kgv_extra','kgv_del','kgv_e_ov','kgv_o','kgv_o25','kgv_nv2','kgv_nv_ov',
+    'kgv_sl2','kgv_ku2','kgv_mb_ov','kgv_c','kgv_notizen','kgv_schuldner'];
   var data={version:2,datum:new Date().toLocaleDateString('de-DE'),ts:Date.now()};
   keys.forEach(function(k){var v=lsGet(k);if(v!==null&&v!==undefined)data[k]=v;});
   var json=JSON.stringify(data,null,2);
@@ -996,8 +996,8 @@ function doRestore(file){
   reader.onload=function(e){
     try{
       var data=JSON.parse(e.target.result);
-      var keys=['kgv_extra','kgv_del','kgv_e_ov','kgv_o','kgv_o25','kgv_nv_ov','kgv_nv_new',
-        'kgv_sl_ov','kgv_sl_new','kgv_ku2','kgv_mb_ov','kgv_c','kgv_schuldner'];
+      var keys=['kgv_extra','kgv_del','kgv_e_ov','kgv_o','kgv_o25','kgv_nv2','kgv_nv_ov',
+        'kgv_sl2','kgv_ku2','kgv_mb_ov','kgv_c','kgv_notizen','kgv_schuldner'];
       keys.forEach(function(k){if(data[k]!==undefined)lsSet(k,data[k]);});
       alert('Backup vom '+( data.datum||'?')+' erfolgreich wiederhergestellt. Seite wird neu geladen.');
       location.reload();
@@ -1024,7 +1024,7 @@ function ghSave(){
   var token=localStorage.getItem('kgv_gh_token');
   if(!token){alert('Bitte zuerst einen GitHub Token eingeben.');return;}
   var el=document.getElementById('gh-status');if(el)el.textContent='Speichern…';
-  var keys=['kgv_extra','kgv_del','kgv_e_ov','kgv_o','kgv_o25','kgv_nv_ov','kgv_nv_new','kgv_sl_ov','kgv_sl_new','kgv_ku2','kgv_mb_ov','kgv_c','kgv_notizen','kgv_schuldner'];
+  var keys=['kgv_extra','kgv_del','kgv_e_ov','kgv_o','kgv_o25','kgv_nv2','kgv_nv_ov','kgv_sl2','kgv_ku2','kgv_mb_ov','kgv_c','kgv_notizen','kgv_schuldner'];
   var data={version:2,datum:new Date().toLocaleDateString('de-DE'),ts:Date.now()};
   keys.forEach(function(k){var v=lsGet(k);if(v!==null&&v!==undefined)data[k]=v;});
   function doSave(gistId){
@@ -1075,7 +1075,7 @@ function ghLoad(){
       var content=d.files['kgv-daten.json']&&d.files['kgv-daten.json'].content;
       if(!content)throw new Error('Datei nicht im Gist gefunden');
       var data=JSON.parse(content);
-      var keys=['kgv_extra','kgv_del','kgv_e_ov','kgv_o','kgv_o25','kgv_nv_ov','kgv_nv_new','kgv_sl_ov','kgv_sl_new','kgv_ku2','kgv_mb_ov','kgv_c','kgv_notizen','kgv_schuldner'];
+      var keys=['kgv_extra','kgv_del','kgv_e_ov','kgv_o','kgv_o25','kgv_nv2','kgv_nv_ov','kgv_sl2','kgv_ku2','kgv_mb_ov','kgv_c','kgv_notizen','kgv_schuldner'];
       keys.forEach(function(k){if(data[k]!==undefined)lsSet(k,data[k]);});
       localStorage.setItem('kgv_gh_ts',Date.now());
       localStorage.setItem('kgv_gh_gist',gistId);
