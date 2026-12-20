@@ -1405,7 +1405,7 @@ function briefHTML(opts){
     +'</body></html>';
 }
 
-var ENDABR={'31':1,'120':1};
+var ENDABR={'31':{spende:1},'120':{}};
 function genJA(gnr){
   var g26=G26.find(function(g){return String(g[0])===String(gnr);});
   if(!g26){alert('Garten nicht gefunden');return;}
@@ -1439,7 +1439,8 @@ function genJA(gnr){
   // Überweisungsbetrag = ges (inkl. ovj) + porto − bereits bezahlt
   var ueberwBetrag=r2(c.ges+portoBetrag-(d.bb||0));
 
-  var EA=!!ENDABR[String(gnr)];
+  var EA=!!ENDABR[String(gnr)],EAS=EA&&!!ENDABR[String(gnr)].spende;
+  if(EAS)portoBetrag=0;
   var eaSl=0;
   if(EA){var _s=sl.find(function(x){return String(x.gnr).replace(/\s/g,'')==='G'+gnr&&x.status==='hinterlegt';});eaSl=_s?_s.betrag:0;}
   if(EA){rechBetrag=r2(c.ges-pa-mb-bk-(c.ovj||0));ueberwBetrag=r2(rechBetrag+(c.ovj||0)+portoBetrag-(d.bb||0));}
@@ -1455,7 +1456,7 @@ function genJA(gnr){
   var jaInhalt=''
     +'<style>@media print{@page{size:A4}.ja-p2{page-break-before:always}}</style>'
     +'<p>'+anrede+'</p>'
-    +(EA?'<p style="margin:9pt 0;line-height:1.5">da Sie Ihren Garten zum <strong>31.12.'+jaJahr+'</strong> gekündigt haben, übergeben wir Ihnen nachstehend anstelle der Jahresabrechnung die Endabrechnung für das Jahr '+jaJahr+'. Pachtzins, Mitgliedsbeitrag und Betriebskosten für '+naechstJahr+' entfallen; Ihre hinterlegte Sicherheitsleistung (Kaution) wurde verrechnet.</p>'
+    +(EA?'<p style="margin:9pt 0;line-height:1.5">da Sie Ihren Garten zum <strong>31.12.'+jaJahr+'</strong> gekündigt haben, übergeben wir Ihnen nachstehend anstelle der Jahresabrechnung die Endabrechnung für das Jahr '+jaJahr+'. Pachtzins, Mitgliedsbeitrag und Betriebskosten für '+naechstJahr+' entfallen; Ihre hinterlegte Sicherheitsleistung (Kaution) wurde verrechnet.'+(EAS?' Sie haben auf die Auszahlung des verbleibenden Guthabens verzichtet; dieser Betrag wird als Spende an den Verein verbucht.':'')+'</p>'
     :'<p style="margin:9pt 0;line-height:1.5">nachstehend übergeben wir Ihnen die Jahresabrechnung für das Jahr '+jaJahr+' und bitten Sie, die Einzahlung des ausgewiesenen Betrages bis <strong>29.01.'+naechstJahr+'</strong> vorzunehmen.</p>')
     +'<p style="text-align:center;text-decoration:underline;font-weight:bold;margin:12pt 0 8pt;font-size:10.5pt">'+(EA?'Endabrechnung ':'Jahresabrechnung ')+jaJahr+'</p>'
     +'<table style="width:100%;border-collapse:collapse;font-size:10.5pt"><tbody>'
@@ -1477,13 +1478,13 @@ function genJA(gnr){
       +'<td style="text-align:right;white-space:nowrap;padding:2pt 0">'+eu2(portoBetrag)+'</td></tr>':'')
     +(EA?'<tr><td style="padding:2pt 0">abzüglich hinterlegte Sicherheitsleistung (Kaution)</td>'
       +'<td style="text-align:right;white-space:nowrap;padding:2pt 0">&minus;'+eu2(eaSl)+'</td></tr>'
-      +'<tr><td style="padding:3pt 0"><u><strong>'+(ueberwBetrag-eaSl<0?'Guthaben zu Ihren Gunsten':'Überweisungsbetrag')+'</strong></u></td>'
+      +'<tr><td style="padding:3pt 0"><u><strong>'+(ueberwBetrag-eaSl<0?(EAS?'Guthaben (als Spende verbucht)':'Guthaben zu Ihren Gunsten'):'Überweisungsbetrag')+'</strong></u></td>'
       +'<td style="text-align:right;white-space:nowrap;padding:3pt 0"><u><strong>'+eu2(Math.abs(r2(ueberwBetrag-eaSl)))+'</strong></u></td></tr>'
     :'<tr><td style="padding:3pt 0"><u><strong>Überweisungsbetrag</strong></u></td>'
       +'<td style="text-align:right;white-space:nowrap;padding:3pt 0"><u><strong>'+eu2(ueberwBetrag)+'</strong></u></td></tr>')
     +'</tbody></table>'
-    +(EA&&ueberwBetrag-eaSl<0?'<p style="margin-top:14pt;margin-bottom:0;line-height:1.6">Das Guthaben wird Ihnen bei der Gartenübergabe ausgezahlt.</p>':'')
-    +'<p style="margin-top:22pt;margin-bottom:8pt;line-height:1.6">Begründete Einsprüche können bis spätestens <strong>2 Wochen nach Erhalt schriftlich beim Vorstand des Vereins</strong> geltend gemacht werden. Für die Rechtzeitigkeit der Zahlung kommt es auf den Eingang des Geldes an.</p>'
+    +(EA&&ueberwBetrag-eaSl<0?'<p style="margin-top:14pt;margin-bottom:0;line-height:1.6">'+(EAS?'Das Guthaben wurde auf Ihren Wunsch nicht ausgezahlt, sondern dem Verein als Spende zugewendet. Vielen Dank!':'Das Guthaben wird Ihnen bei der Gartenübergabe ausgezahlt.')+'</p>':'')
+    +'<p style="margin-top:22pt;margin-bottom:8pt;line-height:1.6">Begründete Einsprüche können bis spätestens <strong>2 Wochen nach Erhalt schriftlich beim Vorstand des Vereins</strong> geltend gemacht werden.'+(EA?'':' Für die Rechtzeitigkeit der Zahlung kommt es auf den Eingang des Geldes an.')+'</p>'
     +(portoBetrag>0&&!EA?'<p style="margin-top:14pt;margin-bottom:8pt;line-height:1.6"><strong>Hinweis:</strong> Das Porto steigt ab 2027 erneut. Wer die Jahresabrechnung künftig kostenlos per E-Mail erhalten möchte, kann sich mit einer kurzen Nachricht an <a href="mailto:kgv-harmonie@protonmail.com" style="color:inherit">kgv-harmonie@protonmail.com</a> anmelden.</p>':'')
     // ── Seite 2 ──
     +'<div class="ja-p2">'
