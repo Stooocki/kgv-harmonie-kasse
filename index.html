@@ -347,6 +347,7 @@ var ov25=lsGet('kgv_o25')||{};
   if(t&&t.length>0&&t[0]&&t[0].name&&t[0].name.length>0&&t[0].name!==t[0].vor)nv=t;
 })();
 (function(){var t=lsGet('kgv_ku2');if(t&&t.length)ku=t;})();
+var _nvOv=lsGet('kgv_nv_ov')||{};(function(){nv.forEach(function(e){if(_nvOv[e.id]!==undefined)e.bezahlt=_nvOv[e.id];});})();
 var sd=[];(function(){var t=lsGet('kgv_schuldner');if(t&&t.length)sd=t;})();
 var kbRe={};(function(){var t=lsGet('kgv_kb_re');if(t&&typeof t==='object'&&!Array.isArray(t))kbRe=t;})();
 var pg='dash',fl='alle',sfl='alle',sdFl='alle',det=null,dtb='zaehl';
