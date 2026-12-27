@@ -368,8 +368,8 @@ rp();}
 function rp(){var c=document.getElementById('CT');if(pg==='zl26'&&det){c.innerHTML=rdet(det);return;}
 var fn={dash:rdash,kb:rkb,neu:rneu,zl25:rzl25,zl26:rzl26,nv:rnv,kaution:rkaut,schuldner:rschuldner,cfg:rcfg,mitgl:rmb,ber:rber,notizen:rnotizen};
 c.innerHTML=fn[pg]?fn[pg]():'';if(pg==='mitgl')setTimeout(mbBind,0);}
-function kpis(){var f=function(k,a){return ents.filter(function(e){return e.konto===k&&e.art===a;}).reduce(function(s,e){return s+e.betrag;},0);};
-return{sk:r2(cfg.sk+f('SK','Einnahme')-f('SK','Ausgabe')),hk:r2(cfg.hk+f('HK','Einnahme')-f('HK','Ausgabe')),ein:r2(f('SK','Einnahme')+f('HK','Einnahme')),aus:r2(f('SK','Ausgabe')+f('HK','Ausgabe'))};}
+function kpis(){var f=function(k,a){return ents.filter(function(e){return e.konto===k&&e.art===a;}).reduce(function(s,e){return s+e.betrag;},0);};var fu=function(a){return ents.filter(function(e){return e.kat==='Umbuchung'&&e.art===a;}).reduce(function(s,e){return s+e.betrag;},0);};
+return{sk:r2(cfg.sk+f('SK','Einnahme')-f('SK','Ausgabe')),hk:r2(cfg.hk+f('HK','Einnahme')-f('HK','Ausgabe')),ein:r2(f('SK','Einnahme')+f('HK','Einnahme')-fu('Einnahme')),aus:r2(f('SK','Ausgabe')+f('HK','Ausgabe')-fu('Ausgabe'))};}
 // Grundgebühr Ausnahmen (Standard: W=10, S=10)
 var WSGR={'6':{w:4,s:4},'75':{w:10,s:0},'92':{w:7.5,s:7.5},'141':{w:7,s:7},'155':{w:6.7,s:6.7},'286/14':{w:0,s:10},'286/15':{w:0,s:10}};
 // Zweitgarten: Mitgliedsbeitrag und Porto werden nur auf dem Hauptgarten berechnet
@@ -1190,7 +1190,7 @@ function rber(){
 
   // ── Block 3: Ausgaben aus Kassenbuch ─────────────────────────────────────
   var ausKats={};
-  ents.filter(function(e){return e.art==='Ausgabe';}).forEach(function(e){
+  ents.filter(function(e){return e.art==='Ausgabe'&&e.kat!=='Umbuchung';}).forEach(function(e){
     var k=e.kat||'Sonstiges';
     ausKats[k]=(ausKats[k]||0)+e.betrag;
   });
