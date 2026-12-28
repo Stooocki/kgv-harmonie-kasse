@@ -624,12 +624,12 @@ function p25Reset(gnr){
 function saveBem(gnr,val){var o=ov[gnr]||{};o.bemerkung=val;ov[gnr]=o;lsSet('kgv_o',ov);}
 function saveMail(gnr,chk){var o=ov[gnr]||{};o.mail=chk;ov[gnr]=o;lsSet('kgv_o',ov);}
 function rzl26(){var d=fl==='offen'?G26.filter(function(g){return calc(gd(g[0])).of>0;}):fl==='bezahlt'?G26.filter(function(g){var c=calc(gd(g[0]));return c.of<=0&&c.bez>0;}):G26;
-var ts=d.reduce(function(s,g){var c=calc(gd(g[0]));var _o=ov[g[0]]||{};var _mbM=members.find(function(m){return String(m.gnr)===String(g[0]);});var _hE=_mbM?!!_mbM.email:!!g[7];var _ms=(_o.mail===true)||(_o.mail===undefined&&_hE);var _p=(_ms||ZWEITGARTEN[String(g[0])])?0:r2(cfg.porto||0);return{ges:s.ges+c.ges,bez:s.bez+c.bez,of:s.of+c.of,porto:s.porto+_p,zz:s.zz+r2(c.of+_p)};},{ges:0,bez:0,of:0,porto:0,zz:0});
+var ts=d.reduce(function(s,g){var c=calc(gd(g[0]));var _o=ov[g[0]]||{};var _mbM=members.find(function(m){return String(m.gnr)===String(g[0]);});var _hE=!!(g[7]||(_mbM?_mbM.email:'')||_o.email);var _ms=(_o.mail===true)||(_o.mail===undefined&&_hE);var _p=(_ms||ZWEITGARTEN[String(g[0])])?0:r2(cfg.porto||0);return{ges:s.ges+c.ges,bez:s.bez+c.bez,of:s.of+c.of,porto:s.porto+_p,zz:s.zz+r2(c.of+_p)};},{ges:0,bez:0,of:0,porto:0,zz:0});
 return'<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button onclick="A.zlDetailPrint(2026)" style="background:#2c5282;color:#fff;border:none;border-radius:7px;padding:7px 15px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px"><i class="ti ti-list-details"></i>Detaildruck 2026</button></div><div class="fbr">'+['alle','offen','bezahlt'].map(function(f){return'<button class="fb'+(fl===f?' on':'')+'" onclick="A.setFl(\''+f+'\')">'+(f==='alle'?'Alle':f==='offen'?'Offen':'Bezahlt')+'</button>';}).join('')+'<span style="margin-left:auto;font-size:11px;color:#888;align-self:center">'+d.length+' Gärten</span></div>'
 +'<div class="cd" style="overflow-x:auto"><table style="min-width:900px"><thead><tr><th>Nr.</th><th>Name</th><th>Vorname</th><th>Bemerkung</th><th style="text-align:center">Mail</th><th class="r">m²</th><th class="r">Pacht+BK</th><th class="r">Wasser</th><th class="r">Strom</th><th class="r">Gesamt</th><th class="r">Bezahlt</th><th class="r">Offen</th><th class="r">Porto</th><th class="r">Zu zahlen</th><th>Status</th></tr></thead><tbody>'
 +d.map(function(g){var d=gd(g[0]);var c=calc(d);var o=ov[g[0]]||{};
   var mbM=members.find(function(m){return String(m.gnr)===String(g[0]);});
-  var hasEmail=mbM?!!mbM.email:!!g[7];
+  var hasEmail=!!(g[7]||(mbM?mbM.email:'')||o.email);
   var mailChk=(o.mail===true||(o.mail===undefined&&hasEmail))?'checked':'';
   var mailSend=(o.mail===true)||(o.mail===undefined&&hasEmail);
   var portoBetrag=(mailSend||ZWEITGARTEN[String(g[0])]||(ENDABR[String(g[0])]&&ENDABR[String(g[0])].spende))?0:r2(cfg.porto||0);
@@ -1558,7 +1558,7 @@ function zlDetailPrint(jahr){
     titel='Zahlungsliste Jahresabrechnung 2026';
     G26.filter(function(g){return g[3];}).forEach(function(g){
       var d=gd(g[0]);var c=calc(d);var o=ov[g[0]]||{};
-      var mbM=members.find(function(m){return String(m.gnr)===String(g[0]);});var hE=mbM?!!mbM.email:!!g[7];
+      var mbM=members.find(function(m){return String(m.gnr)===String(g[0]);});var hE=!!(g[7]||(mbM?mbM.email:'')||o.email);
       var mailSend=(o.mail===true)||(o.mail===undefined&&hE);
       var porto=(mailSend||ZWEITGARTEN[String(g[0])]||(ENDABR[String(g[0])]&&ENDABR[String(g[0])].spende))?0:r2(cfg.porto||0);
       var det=[];
