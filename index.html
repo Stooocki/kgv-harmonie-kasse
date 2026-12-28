@@ -551,7 +551,7 @@ function g25Uber(g){var o=ov25[g[0]];var bez=o!==undefined?r2(o.bezahlt):r2((g[1
 function rzl25(){
 var ts=G25.reduce(function(s,g){return{bez:s.bez+g25Bez(g),of:s.of+g25Of(g)};},{bez:0,of:0});
 return'<p style="font-size:11px;color:#888;margin-bottom:8px"><i class="ti ti-info-circle"></i> Auf einen Garten klicken um Zahlung zu erfassen</p>'
-+'<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button onclick="A.printZL25()" style="background:#1F5C2E;color:#fff;border:none;border-radius:7px;padding:7px 15px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px"><i class="ti ti-printer"></i>ZL 2025 drucken</button></div>'+'<div class="cd"><table><thead><tr><th>Nr.</th><th>Name</th><th>Vorname</th><th class="r">m²</th><th class="r">Pacht</th><th class="r">BK</th><th class="r">MB</th><th class="r">Wasser</th><th class="r">Strom</th><th class="r">Pfl.Std.</th><th class="r">JA</th><th class="r">Porto</th><th class="r">Bezahlt</th><th class="r">Offen</th><th>Status</th></tr></thead><tbody>'
++'<div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px"><button onclick="A.zlDetailPrint(2025)" style="background:#2c5282;color:#fff;border:none;border-radius:7px;padding:7px 15px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px"><i class="ti ti-list-details"></i>Detaildruck 2025</button><button onclick="A.printZL25()" style="background:#1F5C2E;color:#fff;border:none;border-radius:7px;padding:7px 15px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px"><i class="ti ti-printer"></i>ZL 2025 drucken</button></div>'+'<div class="cd"><table><thead><tr><th>Nr.</th><th>Name</th><th>Vorname</th><th class="r">m²</th><th class="r">Pacht</th><th class="r">BK</th><th class="r">MB</th><th class="r">Wasser</th><th class="r">Strom</th><th class="r">Pfl.Std.</th><th class="r">JA</th><th class="r">Porto</th><th class="r">Bezahlt</th><th class="r">Offen</th><th>Status</th></tr></thead><tbody>'
 +G25.map(function(g){
   var bez=g25Bez(g),of=g25Of(g);
   var uber=g25Uber(g);var st=uber>0?'<span class="bd" style="background:#7c3aed;color:#fff">Zu viel: '+eu(uber)+'</span>':of<=0&&bez>0?'<span class="bd ok">Bezahlt</span>':of>0&&bez>0?'<span class="bd pa">Teilz.</span>':of>0?'<span class="bd of">Offen</span>':'<span class="bd ls">–</span>';
@@ -624,7 +624,7 @@ function saveBem(gnr,val){var o=ov[gnr]||{};o.bemerkung=val;ov[gnr]=o;lsSet('kgv
 function saveMail(gnr,chk){var o=ov[gnr]||{};o.mail=chk;ov[gnr]=o;lsSet('kgv_o',ov);}
 function rzl26(){var d=fl==='offen'?G26.filter(function(g){return calc(gd(g[0])).of>0;}):fl==='bezahlt'?G26.filter(function(g){var c=calc(gd(g[0]));return c.of<=0&&c.bez>0;}):G26;
 var ts=d.reduce(function(s,g){var c=calc(gd(g[0]));var _o=ov[g[0]]||{};var _mbM=members.find(function(m){return String(m.gnr)===String(g[0]);});var _hE=_mbM?!!_mbM.email:!!g[7];var _ms=(_o.mail===true)||(_o.mail===undefined&&_hE);var _p=(_ms||ZWEITGARTEN[String(g[0])])?0:r2(cfg.porto||0);return{ges:s.ges+c.ges,bez:s.bez+c.bez,of:s.of+c.of,porto:s.porto+_p,zz:s.zz+r2(c.of+_p)};},{ges:0,bez:0,of:0,porto:0,zz:0});
-return'<div class="fbr">'+['alle','offen','bezahlt'].map(function(f){return'<button class="fb'+(fl===f?' on':'')+'" onclick="A.setFl(\''+f+'\')">'+(f==='alle'?'Alle':f==='offen'?'Offen':'Bezahlt')+'</button>';}).join('')+'<span style="margin-left:auto;font-size:11px;color:#888;align-self:center">'+d.length+' Gärten</span></div>'
+return'<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button onclick="A.zlDetailPrint(2026)" style="background:#2c5282;color:#fff;border:none;border-radius:7px;padding:7px 15px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px"><i class="ti ti-list-details"></i>Detaildruck 2026</button></div><div class="fbr">'+['alle','offen','bezahlt'].map(function(f){return'<button class="fb'+(fl===f?' on':'')+'" onclick="A.setFl(\''+f+'\')">'+(f==='alle'?'Alle':f==='offen'?'Offen':'Bezahlt')+'</button>';}).join('')+'<span style="margin-left:auto;font-size:11px;color:#888;align-self:center">'+d.length+' Gärten</span></div>'
 +'<div class="cd" style="overflow-x:auto"><table style="min-width:900px"><thead><tr><th>Nr.</th><th>Name</th><th>Vorname</th><th>Bemerkung</th><th style="text-align:center">Mail</th><th class="r">m²</th><th class="r">Pacht+BK</th><th class="r">Wasser</th><th class="r">Strom</th><th class="r">Gesamt</th><th class="r">Bezahlt</th><th class="r">Offen</th><th class="r">Porto</th><th class="r">Zu zahlen</th><th>Status</th></tr></thead><tbody>'
 +d.map(function(g){var d=gd(g[0]);var c=calc(d);var o=ov[g[0]]||{};
   var mbM=members.find(function(m){return String(m.gnr)===String(g[0]);});
@@ -1520,6 +1520,79 @@ function genJA(gnr){
 }
 
 function savePorto25(gnr,val){var v=parseFloat(val)||0;var o=ov25[gnr]||{};if(v>0){o.porto=v;}else{delete o.porto;}if(Object.keys(o).length>0){ov25[gnr]=o;}else{delete ov25[gnr];}lsSet('kgv_o25',ov25);rp();}
+
+function zlDetailPrint(jahr){
+  var now=new Date();var dat=now.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
+  function fb(v){return(Math.round((v||0)*100)/100).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+  function fe(v){return(!v||v===0)?'–':fb(v);}
+  var ZK=['Jahresabrechnung (JA)','Offene Ford. Vorjahr','Offene Ford. JA','Pacht','Flächenpacht','Mitgliedsbeitrag','Betriebskosten','Wasser','Strom (Energie)','Pflichtstunden'];
+  var jaB=ents.filter(function(e){return e.art==='Einnahme'&&ZK.indexOf(e.kat)>=0;});
+  var used={};
+  function bookingsFor(gnr,name){
+    var nm=String(name||'').toLowerCase();var partner=ZWEITGARTEN[String(gnr)];var rev=Object.keys(ZWEITGARTEN).filter(function(k){return ZWEITGARTEN[k]===String(gnr);});
+    var nums=[String(gnr)].concat(partner?[partner]:[]).concat(rev);
+    return jaB.filter(function(e){
+      var m=e.bez.match(/(?:Garten|Gärten|G)\s*-?\s*(\d+(?:\/\d+)?)/)||e.bez.match(/\b(\d{1,3}\/\d{1,2})\b/);
+      var hit=m?nums.indexOf(m[1])>=0:(nm.length>2&&e.bez.toLowerCase().indexOf(nm)>=0);
+      if(hit)used[e.id+'|'+e.konto]=1;return hit;});
+  }
+  var rows=[],tot={};
+  function add(k,v){tot[k]=Math.round(((tot[k]||0)+(v||0))*100)/100;}
+  var titel,kopf,cols;
+  if(jahr===2025){
+    titel='Zahlungsliste Jahresabrechnung 2025';
+    G25.forEach(function(g){
+      var bez=g25Bez(g),of=g25Of(g),ub=g25Uber(g);var porto=ov25[g[0]]&&ov25[g[0]].porto?ov25[g[0]].porto:0;
+      var dif=r2((g[11]||0)-(g[10]||0)),sonst=0,hint='';
+      if(!porto&&dif>0&&dif<100)porto=dif;
+      else if(!porto&&dif!==0){sonst=dif;hint=' &nbsp;|&nbsp; <b>'+(String(g[0])==='105'?'Enthält Rückstände aus Vorjahren: '+fb(dif)+' €. Von der Zahlung wurden '+fb(r2(bez-bookingsFor(g[0],g[1]).reduce(function(x,e){return x+e.betrag;},0)))+' € bereits 2025 geleistet (nicht im Kassenbuch 2026)':'Betrag laut Liste '+fb(g[11]||0)+' € weicht vom JA-Betrag '+fb(g[10]||0)+' € ab ('+fb(dif)+' €)')+'</b>';}
+      var bk=bookingsFor(g[0],g[1]);
+      var zl=bk.map(function(e){return e.datum.slice(0,6)+e.datum.slice(8)+' '+fb(e.betrag)+' € ('+e.konto+')';}).join(' · ');
+      var l2='Bezahlt laut Liste: '+fb(bez)+' €'+(ov25[g[0]]&&ov25[g[0]].datum?' (Datum '+ov25[g[0]].datum+')':'')+(zl?' &nbsp;|&nbsp; Zahlungen im Kassenbuch 2026: '+zl:'');
+      var st=ub>0?'zu viel '+fb(ub):of<=0&&bez>0?'bezahlt':of>0&&bez>0?'Teilzahlung':of>0?'offen':'–';
+      rows.push({n:'G '+g[0],name:g[1]+(g[2]?', '+g[2]:''),m2:g[3]||'',v:[g[4],g[5],g[6],g[7],g[8],g[9],sonst,g[10]||0,porto,bez,of],l2:l2+hint,st:st});
+    });
+    cols=['Pacht','Mitgl.-Beitrag','Betriebsk.','Wasser','Strom','Pflichtstd.','Sonstiges','Rechnung','Porto','Bezahlt','Offen'];
+  } else {
+    titel='Zahlungsliste Jahresabrechnung 2026';
+    G26.filter(function(g){return g[3];}).forEach(function(g){
+      var d=gd(g[0]);var c=calc(d);var o=ov[g[0]]||{};
+      var mbM=members.find(function(m){return String(m.gnr)===String(g[0]);});var hE=mbM?!!mbM.email:!!g[7];
+      var mailSend=(o.mail===true)||(o.mail===undefined&&hE);
+      var porto=(mailSend||ZWEITGARTEN[String(g[0])]||(ENDABR[String(g[0])]&&ENDABR[String(g[0])].spende))?0:r2(cfg.porto||0);
+      var det=[];
+      if(c.wa>0)det.push('Wasser '+fb(c.wv).replace(',00','')+' m³ × 2,15 + Grundbetrag '+fb(c.wGrund));
+      if(c.sa>0)det.push('Strom '+fb(c.sv).replace(',00','')+' kWh × 0,40 + Grundbetrag '+fb(c.sGrund));
+      if(c.pfo>0)det.push('Pflichtstunden '+c.pfo+' Std. fehlen × 20');
+      var pay=d.bb>0?'Bezahlt: '+(d.bd||'')+' '+fb(d.bb)+' €':'noch keine Zahlung';
+      var st=c.of<=0&&c.bez>0?'bezahlt':c.of>0&&c.bez>0?'Teilzahlung':c.of>0?'offen':'–';
+      rows.push({n:'G '+g[0],name:g[3]+(g[4]?', '+g[4]:''),m2:g[1]||'',v:[c.pa,c.mb,c.bk,c.wa,c.sa,c.pfa,r2((c.ovj||0)+(c.sb||0)),c.ges,porto,c.bez,r2(c.of+porto)],l2:det.concat([pay]).join(' &nbsp;|&nbsp; '),st:st});
+    });
+    cols=['Pacht','Mitgl.-Beitrag','Betriebsk.','Wasser','Strom','Pflichtstd.','Vorjahr/Sonst.','Rechnung','Porto','Bezahlt','Zu zahlen'];
+  }
+  rows.forEach(function(r){r.v.forEach(function(x,i){add(i,x);});});
+  var body=rows.map(function(r){
+    return'<tbody><tr class="a"><td class="g">'+r.n+'</td><td class="nm">'+r.name+'</td><td class="r m">'+r.m2+'</td>'
+      +r.v.map(function(x,i){return'<td class="r'+(i===7?' b':'')+(i===9?' gr':'')+(i===10?' rt':'')+'">'+(i===7||i===9||i===10?fb(x):fe(x))+'</td>';}).join('')
+      +'<td class="s">'+r.st+'</td></tr><tr class="b"><td></td><td colspan="14">'+r.l2+'</td></tr></tbody>';
+  }).join('');
+  var unm=jaB.filter(function(e){return !used[e.id+'|'+e.konto];});
+  var unmHtml=jahr===2025&&unm.length?'<div class="pb"><h2>Buchungen im Kassenbuch 2026 ohne eindeutige Gartenzuordnung</h2><table class="u">'+unm.map(function(e){return'<tr><td>'+e.datum+'</td><td>'+e.konto+'</td><td class="r">'+fb(e.betrag)+' €</td><td>'+e.kat+'</td><td>'+e.bez+'</td></tr>';}).join('')+'</table><p class="n">Diese Buchungen wurden keinem Garten zugeordnet, weil keine Gartennummer oder kein Name im Buchungstext steht.</p></div>':'';
+  var html='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>'+titel+' – Detail</title><style>'
+    +'@page{size:A4 landscape;margin:8mm 8mm}*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,Helvetica,sans-serif;font-size:7.2pt;color:#111}'
+    +'.hdr{display:flex;justify-content:space-between;border-bottom:1.5pt solid #1F5C2E;padding-bottom:2mm;margin-bottom:2mm}.hdr h1{font-size:10pt;color:#1F5C2E}.hdr p{font-size:7pt;color:#555}'
+    +'table{width:100%;border-collapse:collapse}thead{display:table-header-group}thead th{background:#2c5282;color:#fff;padding:1.6mm 1mm;font-size:6.6pt;text-align:right;white-space:nowrap}thead th.l{text-align:left}'
+    +'tbody{break-inside:avoid;border-bottom:.4pt solid #bbb}td{padding:.7mm 1mm;font-size:7pt}tr.a td{padding-top:1.2mm}tr.b td{font-size:6.2pt;color:#555;padding-bottom:1.2mm}'
+    +'td.g{font-weight:bold;color:#1F5C2E;white-space:nowrap;width:12mm}td.nm{width:42mm;font-weight:500}td.m{color:#777;width:8mm}td.r{text-align:right;white-space:nowrap}td.b{font-weight:bold}td.gr{color:#155724}td.rt{color:#7f1d1d;font-weight:bold}td.s{font-size:6.4pt;color:#444;white-space:nowrap;padding-left:2mm}'
+    +'tbody:nth-of-type(even){background:#f5f7fa}tfoot{display:table-row-group}tfoot td{background:#2c5282;color:#fff;font-weight:bold;padding:1.6mm 1mm;text-align:right}'
+    +'.pb{page-break-before:always}h2{font-size:9pt;margin:3mm 0}table.u td{border-bottom:.3pt solid #ddd;padding:1mm}p.n{margin-top:3mm;color:#666}'
+    +'@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>'
+    +'<div class="hdr"><div><h1>'+titel+' – Detailaufstellung – Kleingartenanlage „Harmonie" e.V. Zwickau</h1><p>Kassierer: Philipp Stockmann &nbsp;|&nbsp; Stand: '+dat+'</p></div><p>'+rows.length+' Gärten</p></div>'
+    +'<table><thead><tr><th class="l">Garten</th><th class="l">Name</th><th>m²</th>'+cols.map(function(c){return'<th>'+c+' €</th>';}).join('')+'<th class="l" style="padding-left:2mm">Status</th></tr></thead>'+body
+    +'<tfoot><tr><td colspan="3" style="text-align:left">Summe</td>'+cols.map(function(c,i){return'<td>'+fb(tot[i])+'</td>';}).join('')+'<td></td></tr></tfoot></table>'+unmHtml
+    +'<script>window.onload=function(){window.print();}<\/script></body></html>';
+  var w=window.open('','_blank');if(w){w.document.write(html);w.document.close();}
+}
 function printZL25(){
   var now=new Date();
   var dat=now.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
@@ -1732,7 +1805,7 @@ function sdDel(id){if(!confirm('Schuldner wirklich löschen?'))return;sd=sd.filt
 function setSdFl(f){sdFl=f;rp();}
 /* ══════════ /SCHULDNER ══════════ */
 
-window.A={nav:nav,mbFl:mbFl,mbOpen:mbOpen,mbSave:mbSave,mbClose:mbClose,rp:rp,pAll:pAll,pja:pja,setFl:setFl,setSfl:setSfl,openDet:openDet,closeDet:closeDet,setDtb:setDtb,svd:svd,qset:qset,qbuch:qbuch,nset:nset,nsave:nsave,nvNew:nvNew,nvSt:nvSt,nvCalc:nvCalc,nvSave:nvSave,kuNew:kuNew,kuSave:kuSave,nvEdit:nvEdit,nvDel:nvDel,kuEdit:kuEdit,kuDel:kuDel,slSt:slSt,slNew:slNew,slSave:slSave,scfg:scfg,p25Form:p25Form,savePorto25:savePorto25,p25Preview:p25Preview,p25Save:p25Save,p25Reset:p25Reset,kbFl:kbFl,kbSearch:kbSearch,kbDel:kbDel,saveBem:saveBem,saveMail:saveMail,doBackup:doBackup,doRestore:doRestore,printBer:printBer,genJA:genJA,kbEdit:kbEdit,kbCloseEdit:kbCloseEdit,kbSaveEdit:kbSaveEdit,kbReToggle:kbReToggle,kbEditArtChange:kbEditArtChange,printZL25:printZL25,ghSave:ghSave,ghLoad:ghLoad,ghSetToken:ghSetToken,ghClearToken:ghClearToken,saveNotiz:saveNotiz,sdNew:sdNew,sdEdit:sdEdit,sdSave:sdSave,sdDel:sdDel,setSdFl:setSdFl,sdSlToggle:sdSlToggle,sdCalcRest:sdCalcRest};
+window.A={zlDetailPrint:zlDetailPrint,nav:nav,mbFl:mbFl,mbOpen:mbOpen,mbSave:mbSave,mbClose:mbClose,rp:rp,pAll:pAll,pja:pja,setFl:setFl,setSfl:setSfl,openDet:openDet,closeDet:closeDet,setDtb:setDtb,svd:svd,qset:qset,qbuch:qbuch,nset:nset,nsave:nsave,nvNew:nvNew,nvSt:nvSt,nvCalc:nvCalc,nvSave:nvSave,kuNew:kuNew,kuSave:kuSave,nvEdit:nvEdit,nvDel:nvDel,kuEdit:kuEdit,kuDel:kuDel,slSt:slSt,slNew:slNew,slSave:slSave,scfg:scfg,p25Form:p25Form,savePorto25:savePorto25,p25Preview:p25Preview,p25Save:p25Save,p25Reset:p25Reset,kbFl:kbFl,kbSearch:kbSearch,kbDel:kbDel,saveBem:saveBem,saveMail:saveMail,doBackup:doBackup,doRestore:doRestore,printBer:printBer,genJA:genJA,kbEdit:kbEdit,kbCloseEdit:kbCloseEdit,kbSaveEdit:kbSaveEdit,kbReToggle:kbReToggle,kbEditArtChange:kbEditArtChange,printZL25:printZL25,ghSave:ghSave,ghLoad:ghLoad,ghSetToken:ghSetToken,ghClearToken:ghClearToken,saveNotiz:saveNotiz,sdNew:sdNew,sdEdit:sdEdit,sdSave:sdSave,sdDel:sdDel,setSdFl:setSdFl,sdSlToggle:sdSlToggle,sdCalcRest:sdCalcRest};
 document.querySelectorAll('.ni,.bni').forEach(function(b){b.addEventListener('click',function(){nav(b.dataset.p);});});
 nav('dash');
 })();
