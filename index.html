@@ -518,6 +518,7 @@ function rkb(){
     +'<div class="fbr" style="margin:0">'+kBtn('art','alle','Ein+Aus')+kBtn('art','Einnahme','Einnahme')+kBtn('art','Ausgabe','Ausgabe')+'</div>'
     +'<input class="fi" placeholder="Suchen..." value="'+kbfl.suche+'" oninput="A.kbSearch(this.value)" style="flex:1;min-width:160px;max-width:260px;padding:5px 9px;font-size:12px">'
     +'<span style="font-size:11px;color:#888;white-space:nowrap">'+d.length+' / '+ents.length+'</span>'
+    +'<button onclick="A.kbDetailPrint()" style="margin-left:auto;background:#2c5282;color:#fff;border:none;border-radius:7px;padding:6px 13px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px"><i class="ti ti-printer"></i>Detaildruck</button>'
     +'</div>'
     +'<div class="cd" style="overflow-x:auto"><table style="min-width:580px;width:100%;border-collapse:collapse"><thead><tr style="background:#FAFAF8">'
     +'<th style="padding:6px 8px;text-align:left;font-size:9px;color:#6B7B5F;text-transform:uppercase;border-bottom:.5px solid #eee;width:30px">#</th>'
@@ -1545,7 +1546,7 @@ function zlDetailPrint(jahr){
       var bez=g25Bez(g),of=g25Of(g),ub=g25Uber(g);var porto=ov25[g[0]]&&ov25[g[0]].porto?ov25[g[0]].porto:0;
       var dif=r2((g[11]||0)-(g[10]||0)),sonst=0,hint='';
       if(!porto&&dif>0&&dif<100)porto=dif;
-      else if(!porto&&dif!==0){sonst=dif;hint=' &nbsp;|&nbsp; <b>'+(String(g[0])==='105'?'Enthält Rückstände aus Vorjahren: '+fb(dif)+' €. Von der Zahlung wurden '+fb(r2(bez-bookingsFor(g[0],g[1]).reduce(function(x,e){return x+e.betrag;},0)))+' € bereits 2025 geleistet (nicht im Kassenbuch 2026)':'Betrag laut Liste '+fb(g[11]||0)+' € weicht vom JA-Betrag '+fb(g[10]||0)+' € ab ('+fb(dif)+' €)')+'</b>';}
+      else if(!porto&&dif!==0){sonst=dif;hint=' &nbsp;|&nbsp; <b>'+(String(g[0])==='126'?'Berücksichtigt Forderungen aus dem Vorjahr (JA 2024 nicht vollständig bezahlt): Differenz '+fb(dif)+' €':String(g[0])==='105'?'Enthält Rückstände aus Vorjahren: '+fb(dif)+' €. Von der Zahlung wurden '+fb(r2(bez-bookingsFor(g[0],g[1]).reduce(function(x,e){return x+e.betrag;},0)))+' € bereits 2025 geleistet (nicht im Kassenbuch 2026)':'Betrag laut Liste '+fb(g[11]||0)+' € weicht vom JA-Betrag '+fb(g[10]||0)+' € ab ('+fb(dif)+' €)')+'</b>';}
       var bk=bookingsFor(g[0],g[1]);
       var zl=bk.map(function(e){return e.datum.slice(0,6)+e.datum.slice(8)+' '+fb(e.betrag)+' € ('+e.konto+')';}).join(' · ');
       var l2='Bezahlt laut Liste: '+fb(bez)+' €'+(ov25[g[0]]&&ov25[g[0]].datum?' (Datum '+ov25[g[0]].datum+')':'')+(zl?' &nbsp;|&nbsp; Zahlungen im Kassenbuch 2026: '+zl:'');
@@ -1592,6 +1593,89 @@ function zlDetailPrint(jahr){
     +'<tfoot><tr><td colspan="3" style="text-align:left">Summe</td>'+cols.map(function(c,i){return'<td>'+fb(tot[i])+'</td>';}).join('')+'<td></td></tr></tfoot></table>'+unmHtml
     +'<script>window.onload=function(){window.print();}<\/script></body></html>';
   var w=window.open('','_blank');if(w){w.document.write(html);w.document.close();}
+}
+
+function kbDetailPrint(){
+  var now=new Date();var dat=now.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
+  function fb(v){return(Math.round((v||0)*100)/100).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
+  var MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  var NVK=['Neuvergabe','Sicherheitsleistung','Aufnahmegebühr','Gartenverkauf'];
+  var JAK=['Pacht','Flächenpacht','Jahresabrechnung (JA)','Mitgliedsbeitrag','Betriebskosten','Wasser','Wasseruhr','Einbau Wasseruhr','Energie','Strom (Energie)','Pflichtstunden','Offene Ford. JA','Offene Ford. Vorjahr'];
+  var names={};G26.forEach(function(g){if(g[3]&&g[3].length>3)names[g[3].toLowerCase()]=g[0];});G25.forEach(function(g){if(g[1]&&g[1].length>3&&!names[g[1].toLowerCase()])names[g[1].toLowerCase()]=g[0];});
+  function gkey(e){
+    if(e.art!=='Einnahme')return'';
+    var m=e.bez.match(/(?:Garten|Gärten|G)\s*-?\s*(\d+(?:\/\d+)?)/)||e.bez.match(/\b(\d{1,3}\/\d{1,2})\b/);
+    if(m)return m[1];
+    var lc=e.bez.toLowerCase();var hit=Object.keys(names).filter(function(n){return lc.indexOf(n)>=0;});
+    return hit.length===1?String(names[hit[0]]):'';
+  }
+  function zl(v){return fb(v);}
+  function detail(e){
+    var key=gkey(e);if(!key)return'';var k=e.kat||'';var pre='G '+key+': ';
+    if(JAK.indexOf(k)>=0){
+      var keys=[key];Object.keys(ZWEITGARTEN).forEach(function(z){if(z===key)keys.push(ZWEITGARTEN[z]);if(ZWEITGARTEN[z]===key)keys.push(z);});
+      var rows=keys.map(function(x){return G25.find(function(g){return String(g[0])===x;});}).filter(Boolean);
+      if(!rows.length)return pre;
+      function tot(g){var o=ov25[g[0]]||{};var po=o.porto?o.porto:r2(Math.max(0,(g[11]||0)-(g[10]||0)));return r2((g[10]||0)+po);}
+      function part(rs){var sum=function(i){return r2(rs.reduce(function(x,g){return x+(g[i]||0);},0));};
+        var po=r2(rs.reduce(function(x,g){var o=ov25[g[0]]||{};return x+(o.porto?o.porto:Math.max(0,(g[11]||0)-(g[10]||0)));},0));
+        return [['Pacht',sum(4)],['MB',sum(5)],['BK',sum(6)],['Wasser',sum(7)],['Strom',sum(8)],['Pflichtstd.',sum(9)],['Porto',po]].filter(function(x){return x[1]>0;}).map(function(x){return x[0]+' '+zl(x[1]);}).join(' · ');}
+      function comp(rs){var c=0;rs.forEach(function(g){c+=(g[4]||0)+(g[5]||0)+(g[6]||0)+(g[7]||0)+(g[8]||0)+(g[9]||0);var o=ov25[g[0]]||{};c+=o.porto?o.porto:Math.max(0,(g[11]||0)-(g[10]||0));});return r2(c);}
+      function show(rs){var t=r2(rs.reduce(function(x,g){return x+tot(g);},0));return Math.abs(comp(rs)-t)<0.005?part(rs):'Rechnung gesamt '+zl(t)+' € (Einzelposten nicht gespeichert)';}
+      var own=rows[0];
+      if(Math.abs(e.betrag-tot(own))<0.005)return pre+show([own]);
+      var all=r2(rows.reduce(function(x,g){return x+tot(g);},0));
+      if(rows.length>1&&Math.abs(e.betrag-all)<0.005)return pre+show(rows);
+      return pre+'Teil-/Ratenzahlung, Rechnung gesamt '+zl(rows.length>1?all:tot(own))+' €';
+    }
+    if(NVK.indexOf(k)>=0){
+      var ne=nv.filter(function(x){return String(x.gnr)===key;});
+      if(!ne.length)return pre;
+      var n=ne[0];
+      if(Math.abs(e.betrag-(n.gesamt||0))<0.005)return pre+[['MB',n.mb],['Aufnahme',n.aufnahme],['Kaufpreis',n.kaufpreis],['Sicherheitsl.',n.sl]].filter(function(x){return x[1]>0;}).map(function(x){return x[0]+' '+zl(x[1]);}).join(' · ');
+      return pre+'Teil-/Ratenzahlung, Neuvergabe gesamt '+zl(n.gesamt)+' €';
+    }
+    return pre.replace(': ','');
+  }
+  function ziel(e){
+    var k=e.kat||'';
+    if(k==='Umbuchung')return'Umbuchung – neutral, nicht im Kassenbericht';
+    if(e.art==='Ausgabe')return k||'Sonstiges';
+    if(NVK.indexOf(k)>=0)return(k==='Neuvergabe'?'':k+' → ')+'Neuvergaben (NV-Liste)';
+    if(JAK.indexOf(k)>=0)return(k==='Jahresabrechnung (JA)'?'':k+' → ')+'JA 2025 (Zahlungsliste 2025)';
+    return k||'Sonstiges';
+  }
+  var list=ents.slice().sort(function(a,b){var da=parseKbDatum(a.datum),db=parseKbDatum(b.datum);return da-db||(a.id||0)-(b.id||0);});
+  var sk=cfg.sk,hk=cfg.hk,tE=0,tA=0,html='',cur='',mE=0,mA=0,nr=0;
+  function monEnd(){
+    if(!cur)return'';
+    return'<tr class="m"><td colspan="4">Summe '+cur+'</td><td class="r">'+fb(mE)+'</td><td class="r">'+fb(mA)+'</td><td colspan="2">SK-Stand Monatsende: '+fb(sk)+' € &nbsp;|&nbsp; HK: '+fb(hk)+' €</td></tr>';
+  }
+  list.forEach(function(e){
+    var p=e.datum.split('.');var mk=MON[parseInt(p[1],10)-1]+' '+p[2];
+    if(mk!==cur){html+=monEnd();cur=mk;mE=0;mA=0;html+='<tr class="h"><td colspan="8">'+mk+'</td></tr>';}
+    var neutral=e.kat==='Umbuchung';
+    if(e.konto==='SK')sk=r2(e.art==='Einnahme'?sk+e.betrag:sk-e.betrag);else hk=r2(e.art==='Einnahme'?hk+e.betrag:hk-e.betrag);
+    if(!neutral){if(e.art==='Einnahme'){mE=r2(mE+e.betrag);tE=r2(tE+e.betrag);}else{mA=r2(mA+e.betrag);tA=r2(tA+e.betrag);}}
+    nr++;
+    html+='<tr'+(neutral?' class="n"':'')+'><td class="nr">'+nr+'</td><td class="dt">'+e.datum+'</td><td>'+(e.bez||'–')+'</td><td class="k">'+e.konto+'</td>'
+      +'<td class="r e">'+(e.art==='Einnahme'?fb(e.betrag):'')+'</td><td class="r a">'+(e.art==='Ausgabe'?fb(e.betrag):'')+'</td>'
+      +'<td class="z">'+ziel(e)+'</td><td class="dz">'+detail(e)+'</td></tr>';
+  });
+  html+=monEnd();
+  var css='@page{size:A4 landscape;margin:8mm 8mm}*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,Helvetica,sans-serif;font-size:7pt;color:#111}'
+    +'.hdr{display:flex;justify-content:space-between;border-bottom:1.5pt solid #1F5C2E;padding-bottom:2mm;margin-bottom:2mm}.hdr h1{font-size:10pt;color:#1F5C2E}.hdr p{font-size:7pt;color:#555;margin-top:1mm}'
+    +'table{width:100%;border-collapse:collapse}thead{display:table-header-group}thead th{background:#2c5282;color:#fff;padding:1.5mm 1mm;font-size:6.6pt;text-align:left;white-space:nowrap}thead th.r{text-align:right}'
+    +'tr{break-inside:avoid}td{padding:.8mm 1mm;border-bottom:.3pt solid #ddd;vertical-align:top;font-size:6.8pt}td.r{text-align:right;white-space:nowrap}td.e{color:#155724}td.a{color:#7f1d1d}td.nr{color:#999;width:7mm}td.dt{white-space:nowrap;width:15mm}td.k{width:7mm;text-align:center}td.kt{width:32mm;white-space:nowrap;color:#555}td.z{width:56mm;white-space:nowrap;color:#1F5C2E}td.dz{font-size:5.9pt;color:#333}'
+    +'tr.h td{background:#e8f0eb;font-weight:bold;color:#1F5C2E;font-size:7.5pt;padding:1.2mm 1mm}tr.m td{background:#f0ede8;font-weight:bold;border-top:.6pt solid #888;padding:1.2mm 1mm}tr.m td.r{text-align:right}tr.n td{color:#888;font-style:italic}'
+    +'tfoot{display:table-row-group}tfoot td{background:#2c5282;color:#fff;font-weight:bold;padding:1.6mm 1mm}tfoot td.r{text-align:right}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}';
+  var out='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Kassenbuch 2026 – Detail</title><style>'+css+'</style></head><body>'
+    +'<div class="hdr"><div><h1>Kassenbuch 2026 – Detailaufstellung – Kleingartenanlage „Harmonie" e.V. Zwickau</h1><p>Kassierer: Philipp Stockmann &nbsp;|&nbsp; Stand: '+dat+' &nbsp;|&nbsp; Anfangsbestand 01.01.2026: SK '+fb(cfg.sk)+' € · HK '+fb(cfg.hk)+' €</p></div><p>'+list.length+' Buchungen</p></div>'
+    +'<table><thead><tr><th>Nr.</th><th>Datum</th><th>Buchungstext</th><th>Konto</th><th class="r">Einnahme €</th><th class="r">Ausgabe €</th><th>Verbucht unter (Kategorie → Kassenbericht)</th><th>Zusammensetzung der Zahlung</th></tr></thead><tbody>'+html+'</tbody>'
+    +'<tfoot><tr><td colspan="4">Gesamt 2026 (ohne neutrale Umbuchungen)</td><td class="r">'+fb(tE)+'</td><td class="r">'+fb(tA)+'</td><td colspan="2">Endbestand 31.12.2026: SK '+fb(sk)+' € · HK '+fb(hk)+' € · gesamt '+fb(r2(sk+hk))+' €</td></tr></tfoot></table>'
+    +'<p style="margin-top:3mm;font-size:6.5pt;color:#666">Hinweis: Die Gartenzuordnung erfolgt über die Gartennummer oder den Namen im Buchungstext. Einnahmen aus Jahresabrechnung und Neuvergaben erscheinen im Kassenbericht nicht einzeln, sondern über die Zahlungsliste 2025 bzw. die Neuvergaben-Liste.</p>'
+    +'<script>window.onload=function(){window.print();}<\/script></body></html>';
+  var w=window.open('','_blank');if(w){w.document.write(out);w.document.close();}
 }
 function printZL25(){
   var now=new Date();
@@ -1805,7 +1889,7 @@ function sdDel(id){if(!confirm('Schuldner wirklich löschen?'))return;sd=sd.filt
 function setSdFl(f){sdFl=f;rp();}
 /* ══════════ /SCHULDNER ══════════ */
 
-window.A={zlDetailPrint:zlDetailPrint,nav:nav,mbFl:mbFl,mbOpen:mbOpen,mbSave:mbSave,mbClose:mbClose,rp:rp,pAll:pAll,pja:pja,setFl:setFl,setSfl:setSfl,openDet:openDet,closeDet:closeDet,setDtb:setDtb,svd:svd,qset:qset,qbuch:qbuch,nset:nset,nsave:nsave,nvNew:nvNew,nvSt:nvSt,nvCalc:nvCalc,nvSave:nvSave,kuNew:kuNew,kuSave:kuSave,nvEdit:nvEdit,nvDel:nvDel,kuEdit:kuEdit,kuDel:kuDel,slSt:slSt,slNew:slNew,slSave:slSave,scfg:scfg,p25Form:p25Form,savePorto25:savePorto25,p25Preview:p25Preview,p25Save:p25Save,p25Reset:p25Reset,kbFl:kbFl,kbSearch:kbSearch,kbDel:kbDel,saveBem:saveBem,saveMail:saveMail,doBackup:doBackup,doRestore:doRestore,printBer:printBer,genJA:genJA,kbEdit:kbEdit,kbCloseEdit:kbCloseEdit,kbSaveEdit:kbSaveEdit,kbReToggle:kbReToggle,kbEditArtChange:kbEditArtChange,printZL25:printZL25,ghSave:ghSave,ghLoad:ghLoad,ghSetToken:ghSetToken,ghClearToken:ghClearToken,saveNotiz:saveNotiz,sdNew:sdNew,sdEdit:sdEdit,sdSave:sdSave,sdDel:sdDel,setSdFl:setSdFl,sdSlToggle:sdSlToggle,sdCalcRest:sdCalcRest};
+window.A={kbDetailPrint:kbDetailPrint,zlDetailPrint:zlDetailPrint,nav:nav,mbFl:mbFl,mbOpen:mbOpen,mbSave:mbSave,mbClose:mbClose,rp:rp,pAll:pAll,pja:pja,setFl:setFl,setSfl:setSfl,openDet:openDet,closeDet:closeDet,setDtb:setDtb,svd:svd,qset:qset,qbuch:qbuch,nset:nset,nsave:nsave,nvNew:nvNew,nvSt:nvSt,nvCalc:nvCalc,nvSave:nvSave,kuNew:kuNew,kuSave:kuSave,nvEdit:nvEdit,nvDel:nvDel,kuEdit:kuEdit,kuDel:kuDel,slSt:slSt,slNew:slNew,slSave:slSave,scfg:scfg,p25Form:p25Form,savePorto25:savePorto25,p25Preview:p25Preview,p25Save:p25Save,p25Reset:p25Reset,kbFl:kbFl,kbSearch:kbSearch,kbDel:kbDel,saveBem:saveBem,saveMail:saveMail,doBackup:doBackup,doRestore:doRestore,printBer:printBer,genJA:genJA,kbEdit:kbEdit,kbCloseEdit:kbCloseEdit,kbSaveEdit:kbSaveEdit,kbReToggle:kbReToggle,kbEditArtChange:kbEditArtChange,printZL25:printZL25,ghSave:ghSave,ghLoad:ghLoad,ghSetToken:ghSetToken,ghClearToken:ghClearToken,saveNotiz:saveNotiz,sdNew:sdNew,sdEdit:sdEdit,sdSave:sdSave,sdDel:sdDel,setSdFl:setSdFl,sdSlToggle:sdSlToggle,sdCalcRest:sdCalcRest};
 document.querySelectorAll('.ni,.bni').forEach(function(b){b.addEventListener('click',function(){nav(b.dataset.p);});});
 nav('dash');
 })();
