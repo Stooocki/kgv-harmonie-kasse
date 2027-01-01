@@ -388,7 +388,12 @@ document.getElementById('SDAB').style.display=p==='schuldner'?'flex':'none';
 rp();}
 function rp(){var c=document.getElementById('CT');if(pg==='zl26'&&det){c.innerHTML=rdet(det);return;}
 var fn={dash:rdash,kb:rkb,neu:rneu,zl25:rzl25,zl26:rzlTab,nv:rnvTab,kaution:rkaut,schuldner:rschuldner,cfg:rcfg,mitgl:rmb,ber:rberTab,notizen:rnotizen};
-c.innerHTML=fn[pg]?fn[pg]():'';if(pg==='mitgl')setTimeout(mbBind,0);}
+c.innerHTML=backupNote()+(fn[pg]?fn[pg]():'');if(pg==='mitgl')setTimeout(mbBind,0);}
+function lastBackupTxt(){var t=parseInt(localStorage.getItem('kgv_lastbackup')||'0');if(!t)return'noch keins bekannt';var d=new Date(t);return d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})+', '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' ('+Math.floor((Date.now()-t)/86400000)+' Tage her)';}
+function backupNote(){
+  var t=parseInt(localStorage.getItem('kgv_lastbackup')||'0');var days=t?Math.floor((Date.now()-t)/86400000):null;
+  if(days!==null&&days<7)return'';
+  return'<div style="background:#FFF8E1;border:.5px solid #F0D27A;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#7B5800;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:220px">💾 '+(days===null?'Von diesem Browser ist noch kein Backup bekannt.':'Das letzte Backup ist '+days+' Tage alt.')+' Alle Daten liegen nur in diesem Browser.</span><button onclick="A.doBackup();A.rp()" style="background:#1F5C2E;color:#fff;border:none;border-radius:6px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer">Jetzt Backup herunterladen</button></div>';}
 function kpis(){var f=function(k,a){return ents.filter(function(e){return e.konto===k&&e.art===a;}).reduce(function(s,e){return s+e.betrag;},0);};var fu=function(a){return ents.filter(function(e){return e.kat==='Umbuchung'&&e.art===a;}).reduce(function(s,e){return s+e.betrag;},0);};
 return{sk:r2(cfg.sk+f('SK','Einnahme')-f('SK','Ausgabe')),hk:r2(cfg.hk+f('HK','Einnahme')-f('HK','Ausgabe')),ein:r2(f('SK','Einnahme')+f('HK','Einnahme')-fu('Einnahme')),aus:r2(f('SK','Ausgabe')+f('HK','Ausgabe')-fu('Ausgabe'))};}
 // Grundgebühr Ausnahmen (Standard: W=10, S=10)
@@ -479,7 +484,7 @@ return '<div style="display:flex;justify-content:flex-end;margin-bottom:6px"><sp
 +'</div>';}
 function qset(t,v,btn,cls){qfs[t]=v;btn.parentElement.querySelectorAll('button').forEach(function(b){b.className='bt';});btn.className='bt '+cls;}
 function qbuch(){var bez=document.getElementById('QB').value.trim();var bet=parseFloat((document.getElementById('QA').value||'').replace(',','.'));if(!bez||!bet)return;ents=[{id:Date.now(),datum:document.getElementById('QD').value||td(),bez:bez,betrag:Math.abs(bet),konto:qfs.k,art:qfs.a,kat:''}].concat(ents);lsSet('kgv_e',ents);rp();}
-var kbfl={konto:'alle',art:'alle',suche:''};
+var kbfl={konto:'alle',art:'alle',suche:'',beleg:false};
 var EKAT=['Jahresabrechnung (JA)','Endabrechnung (Kündigung)','Neuvergabe','Energieerstattung','Wassererstattung','Mitgliedsbeitrag','Betriebskosten','Wasser','Strom (Energie)','Pflichtstunden','Offene Ford. Vorjahr','Aufnahmegebühr','Gartenverkauf','Sicherheitsleistung','Veranstaltungen / Feste','Parkgenehmigungen','Wasseruhr','Einbau Wasseruhr','Spenden','Getränkeverkauf','Gartenheim Nutzung','Mitgliederbetreuung','Versicherung','Steuern','Verwaltungskosten','Umbuchung','Einnahmen Korrektur','Bauwesen','Sonstiges'];
 var AKAT=['Pacht (SV)','Beitrag (SV)','Solidaritätsbeitrag','Solidaritätsfonds','Wasser','Energie Gärten','Gartenheim','Versicherung','Steuern','Kontoführungsgebühr','Verwaltungskosten','Mitgliederbetreuung','Aufwandsentschädigung','Vergütung Mehrstunden','Rückzahlung SL','Umbuchung','Getränkeverkauf','Bauwesen','Sonstiges'];
 function parseKbDatum(s){if(!s)return 0;var p=s.split('.');return p.length===3?parseInt(p[2]+p[1]+p[0]):0;}
@@ -497,7 +502,7 @@ function kbYearBar(){
     h+='<div style="background:#EEF4FB;border:.5px solid #BFD3EA;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#2c5282">🔒 <b>Archiv '+kbYear+'</b> – schreibgeschützt (abgeschlossen am '+(a.closed||'–')+'). Anfangsbestand 01.01.'+kbYear+': SK '+eu(a.sk0)+' · HK '+eu(a.hk0)+' &nbsp;|&nbsp; Endbestand 31.12.'+kbYear+': SK '+eu(a.sk1)+' · HK '+eu(a.hk1)+'</div>';}
   return h;
 }
-function kbYearSet(y){kbYear=y;kbfl.konto='alle';kbfl.art='alle';kbfl.suche='';rp();}
+function kbYearSet(y){kbYear=y;kbfl.konto='alle';kbfl.art='alle';kbfl.suche='';kbfl.beleg=false;rp();}
 function rkbCore(){
   var ro=!!(kbYear&&arch[String(kbYear)]);
   // Einträge immer nach Datum absteigend sortieren (neueste zuerst)
@@ -508,6 +513,8 @@ function rkbCore(){
   var d=allSorted;
   if(kbfl.konto!=='alle')d=d.filter(function(e){return e.konto===kbfl.konto;});
   if(kbfl.art!=='alle')d=d.filter(function(e){return e.art===kbfl.art;});
+  if(kbfl.beleg)d=d.filter(function(e){return e.art==='Ausgabe'&&e.kat!=='Umbuchung'&&!kbRe[e.id];});
+  var ohneBeleg=ents.filter(function(e){return e.art==='Ausgabe'&&e.kat!=='Umbuchung'&&!kbRe[e.id];}).length;
   if(kbfl.suche){
     var s=kbfl.suche.toLowerCase();
     d=d.filter(function(e){
@@ -557,6 +564,7 @@ function rkbCore(){
     +'<div style="display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap">'
     +'<div class="fbr" style="margin:0">'+kBtn('konto','alle','Alle Konten')+kBtn('konto','SK','SK')+kBtn('konto','HK','HK')+'</div>'
     +'<div class="fbr" style="margin:0">'+kBtn('art','alle','Ein+Aus')+kBtn('art','Einnahme','Einnahme')+kBtn('art','Ausgabe','Ausgabe')+'</div>'
+    +'<button class="fb'+(kbfl.beleg?' on':'')+'" onclick="A.kbBeleg()" title="Ausgaben, bei denen das Häkchen Rechnung vorliegend (Re) fehlt">Ausgaben ohne Beleg ('+ohneBeleg+')</button>'
     +'<input class="fi" placeholder="Suchen..." value="'+kbfl.suche+'" oninput="A.kbSearch(this.value)" style="flex:1;min-width:160px;max-width:260px;padding:5px 9px;font-size:12px">'
     +'<span style="font-size:11px;color:#888;white-space:nowrap">'+d.length+' / '+ents.length+'</span>'
     +'<button onclick="A.kbDetailPrint()" style="margin-left:auto;background:#2c5282;color:#fff;border:none;border-radius:7px;padding:6px 13px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px"><i class="ti ti-printer"></i>Detaildruck</button>'
@@ -579,6 +587,47 @@ function rkbCore(){
     +'</div></div>';
 }
 
+function checkHtml(){
+  var res=[];function add(t,items){res.push({t:t,items:items});}
+  function fb(v){return eu(v);}
+  // 1 Datum
+  var bad=ents.filter(function(e){var m=(e.datum||'').split('.');return m.length!==3||parseInt(m[2])!==curYear;});
+  add('Kassenbuch '+curYear+': Buchungen mit Datum außerhalb des Jahres',bad.map(function(e){return e.datum+' · '+e.bez+' · '+fb(e.betrag);}));
+  // 2 Doppelbuchungen
+  var grp={};ents.forEach(function(e){var k=[e.datum,e.betrag,e.konto,e.art,(e.bez||'').toLowerCase().trim()].join('|');(grp[k]=grp[k]||[]).push(e);});
+  add('Kassenbuch: mögliche Doppelbuchungen (gleiches Datum, Betrag, Konto und Text)',Object.keys(grp).filter(function(k){return grp[k].length>1;}).map(function(k){var e=grp[k][0];return grp[k].length+'× '+e.datum+' · '+e.bez+' · '+fb(e.betrag);}));
+  // 3 Umbuchung
+  var ub=function(a){return ents.filter(function(e){return e.kat==='Umbuchung'&&e.art===a;}).reduce(function(x,e){return x+e.betrag;},0);};
+  var ud=r2(ub('Einnahme')-ub('Ausgabe'));
+  add('Umbuchungen müssen sich aufheben (Einnahmen = Ausgaben)',ud!==0?['Differenz '+fb(ud)]:[]);
+  // 4 Anfangsbestand
+  var pv=arch[String(curYear-1)];var ab=[];
+  if(pv&&pv.kb&&(Math.abs(pv.kb.sk1-cfg.sk)>0.004||Math.abs(pv.kb.hk1-cfg.hk)>0.004))ab.push('Anfangsbestand '+curYear+' (SK '+fb(cfg.sk)+', HK '+fb(cfg.hk)+') weicht vom Endbestand '+(curYear-1)+' im Archiv ab (SK '+fb(pv.kb.sk1)+', HK '+fb(pv.kb.hk1)+').');
+  add('Anfangsbestand entspricht dem Endbestand des Vorjahres',ab);
+  // 5-7 ZL 2026
+  var fmt=[],ueb=[],unb=[];
+  G26.forEach(function(g){if(!g[3])return;var d=gd(g[0]);var c=calc(d);
+    d.pays.forEach(function(p){if(!/^\d{2}\.\d{2}\.\d{4}$/.test(p.d||''))fmt.push('G '+g[0]+' '+g[3]+': Zahlung '+fb(p.b)+' ohne gültiges Datum');if(!p.kb&&p.b>0)unb.push('G '+g[0]+' '+g[3]+': '+(p.d||'ohne Datum')+' · '+fb(p.b));});
+    var ex=r2(c.bez-c.ges);if(ex>(cfg.porto||1)+0.005)ueb.push('G '+g[0]+' '+g[3]+': bezahlt '+fb(c.bez)+', Rechnung '+fb(c.ges)+' (mehr gezahlt: '+fb(ex)+')');});
+  add('Zahlungsliste 2026: Zahlungen ohne gültiges Datum',fmt);
+  add('Zahlungsliste 2026: bezahlt mehr als Rechnung (zuzüglich Porto)',ueb);
+  add('Zahlungsliste 2026: Zahlungen, die noch nicht im Kassenbuch bestätigt sind',unb);
+  // 7 JA-Buchungen ohne Zahlung
+  var orph=[];
+  if(curYear>2026)ents.forEach(function(e){if(e.art!=='Einnahme'||e.kat!=='Jahresabrechnung (JA)'||e.zl)return;
+    var m=(e.bez||'').match(/(?:Garten|Gärten|G)\s*-?\s*(\d+(?:\/\d+)?)/)||(e.bez||'').match(/\b(\d{1,3}\/\d{1,2})\b/);
+    if(!m){orph.push(e.datum+' · '+e.bez+' · '+fb(e.betrag)+' (keine Gartennummer erkannt)');return;}
+    var d=gd(m[1]);if(!d){orph.push(e.datum+' · '+e.bez+' · '+fb(e.betrag)+' (Garten '+m[1]+' nicht gefunden)');return;}
+    if(!d.pays.some(function(p){return Math.abs(p.b-e.betrag)<0.005;}))orph.push(e.datum+' · '+e.bez+' · '+fb(e.betrag)+' (keine passende Zahlung in der Zahlungsliste)');});
+  add('Kassenbuch: JA-Buchungen ohne passende Zahlung in der Zahlungsliste 2026',orph);
+  // 8 Backup
+  var bt=parseInt(localStorage.getItem('kgv_lastbackup')||'0');var bd=bt?Math.floor((Date.now()-bt)/86400000):null;
+  add('Backup nicht älter als 7 Tage',(bd===null||bd>=7)?[bd===null?'Noch kein Backup von diesem Browser bekannt.':'Letztes Backup vor '+bd+' Tagen.']:[]);
+  var nbad=res.filter(function(r){return r.items.length;}).length;
+  return '<div style="margin-top:10px;font-size:12px"><div style="font-weight:600;margin-bottom:6px;color:'+(nbad?'#B45309':'#2E7D32')+'">'+(nbad?nbad+' von '+res.length+' Prüfungen mit Hinweisen':'Alle '+res.length+' Prüfungen ohne Auffälligkeit')+'</div>'
+    +res.map(function(r){return r.items.length?'<div style="margin-bottom:8px"><div style="color:#B45309;font-weight:600">⚠ '+r.t+' ('+r.items.length+')</div><ul style="margin:3px 0 0 18px;color:#555;line-height:1.45">'+r.items.slice(0,15).map(function(i){return'<li>'+i+'</li>';}).join('')+(r.items.length>15?'<li>… und '+(r.items.length-15)+' weitere</li>':'')+'</ul></div>':'<div style="color:#2E7D32;margin-bottom:3px">✓ '+r.t+'</div>';}).join('')+'</div>';
+}
+function runCheck(){var el=document.getElementById('DPR');if(el)el.innerHTML=checkHtml();}
 function closeYear(){
   var Y=curYear;
   if(arch[String(Y)]){alert('Das Jahr '+Y+' ist bereits archiviert.');return;}
@@ -616,7 +665,8 @@ function closeZl25(){
   alert('Zahlungsliste 2025 ist archiviert.');
   location.reload();
 }
-function kbFl(k,v){kbfl[k]=v;rp();}
+function kbFl(k,v){kbfl[k]=v;if(k==='art')kbfl.beleg=false;rp();}
+function kbBeleg(){if(kbfl.beleg){kbfl.beleg=false;kbfl.art='alle';}else{kbfl.beleg=true;kbfl.art='Ausgabe';}rp();}
 function kbSearch(v){kbfl.suche=v;rp();}
 function kbReToggle(id,checked){kbRe[id]=!!checked;lsSet('kgv_kb_re',kbRe);}
 function kbDel(id){if(!confirm('Buchung löschen?'))return;ents=ents.filter(function(e){return e.id!==id;});_extra=_extra.filter(function(e){return e.id!==id;});lsSet('kgv_extra',_extra);rp();}
@@ -927,6 +977,7 @@ return'<div style="max-width:480px;display:flex;flex-direction:column;gap:10px">
   +'</div>'
   +'<div class="fg" style="margin-bottom:10px"><div class="fl">Porto Jahresabrechnung (€) <span style="font-weight:400;color:#888;font-size:10px">— 0 wenn E-Mail hinterlegt</span></div><input class="fi" id="CPORTO" type="number" step="0.01" min="0" value="'+(cfg.porto||0).toFixed(2)+'"></div>'
   +'<button class="bs" onclick="A.scfg()">Speichern</button></div>'
+  +'<div class="sc"><h4>Datenprüfung</h4><div style="font-size:12px;color:#555;line-height:1.5;margin-bottom:10px">Prüft Kassenbuch und Zahlungsliste auf Auffälligkeiten, zum Beispiel Doppelbuchungen, falsche Jahre, Überzahlungen und Zahlungen ohne Kassenbuch-Bestätigung.</div><button class="bs" onclick="A.runCheck()">Prüfung starten</button><div id="DPR"></div></div>'
   +'<div class="sc"><h4>Jahresabschluss</h4>'
   +'<div style="font-size:12px;color:#555;line-height:1.5;margin-bottom:10px">Schließt das Buchungsjahr <b>'+curYear+'</b> ab: Das Kassenbuch wird unverändert ins Archiv übernommen (nur lesbar, druckbar) und das Kassenbuch '+(curYear+1)+' beginnt leer mit den Endbeständen als Anfangsbestand. Vorher wird automatisch ein Backup heruntergeladen.'
   +(Object.keys(arch).filter(function(k){return arch[k]&&arch[k].kb;}).length?'<br><span style="color:#888">Kassenbuch bereits archiviert: '+Object.keys(arch).filter(function(k){return arch[k]&&arch[k].kb;}).sort().join(', ')+'</span>':'')+'</div>'
@@ -947,6 +998,7 @@ return'<div style="max-width:480px;display:flex;flex-direction:column;gap:10px">
   +'<button onclick="if(confirm(\'Alle App-Daten zurücksetzen?\')){{localStorage.clear();location.reload();}}" style="background:#FEE2E2;color:#991B1B;border:none;border-radius:6px;padding:6px 13px;font-size:12px;font-weight:500;cursor:pointer">Alles zurücksetzen</button>'
   +'</div></div>'
   +'<div class="sc"><h4>&#128190; Datensicherung</h4>'
+  +'<div style="font-size:11px;color:#888;margin-bottom:6px">Letztes Backup von diesem Browser: '+lastBackupTxt()+'</div>'
   +'<p style="font-size:11px;color:#666;margin-bottom:12px;line-height:1.5">Sichert neue Buchungen, Zahlungen, Zählerstände, Mahnstufen, Bemerkungen, Mitgliederdaten, Telefonnummern und Notizen. Grunddaten aus der Excel bleiben fest eingebaut.</p>'
   +'<div style="display:flex;gap:8px;flex-wrap:wrap">'
   +'<button onclick="A.doBackup()" style="background:#1F5C2E;color:#fff;border:none;border-radius:7px;padding:9px 16px;font-size:12px;font-weight:600;cursor:pointer">&#11015; Backup herunterladen</button>'
@@ -1139,6 +1191,7 @@ function mbClose(){
 
 
 function doBackup(){
+  try{localStorage.setItem('kgv_lastbackup',String(Date.now()));}catch(e){}
   var keys=['kgv_extra','kgv_del','kgv_e_ov','kgv_o','kgv_o25','kgv_nv2','kgv_nv_ov',
     'kgv_sl2','kgv_ku2','kgv_mb_ov','kgv_c','kgv_notizen','kgv_schuldner','kgv_year','kgv_arch','kgv_kb_re'];
   var data={version:2,datum:new Date().toLocaleDateString('de-DE'),ts:Date.now()};
@@ -1843,7 +1896,7 @@ function kbDetailPrintCore(Y){
     nr++;
     html+='<tr'+(neutral?' class="n"':'')+'><td class="nr">'+nr+'</td><td class="dt">'+e.datum+'</td><td>'+(e.bez||'–')+'</td><td class="k">'+e.konto+'</td>'
       +'<td class="r e">'+(e.art==='Einnahme'?fb(e.betrag):'')+'</td><td class="r a">'+(e.art==='Ausgabe'?fb(e.betrag):'')+'</td>'
-      +'<td class="z">'+ziel(e)+'</td><td class="dz">'+detail(e)+'</td></tr>';
+      +'<td class="z">'+ziel(e)+'</td><td class="dz">'+(e.art==='Ausgabe'&&!neutral?(kbRe[e.id]?'Beleg vorhanden ✓':'<b>Beleg fehlt</b>'):detail(e))+'</td></tr>';
   });
   html+=monEnd();
   var css='@page{size:A4 landscape;margin:8mm 8mm}*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,Helvetica,sans-serif;font-size:7pt;color:#111}'
@@ -1856,7 +1909,7 @@ function kbDetailPrintCore(Y){
     +'<div class="hdr"><div><h1>Kassenbuch '+Y+' – Detailaufstellung – Kleingartenanlage „Harmonie" e.V. Zwickau</h1><p>Kassierer: Philipp Stockmann &nbsp;|&nbsp; Stand: '+dat+' &nbsp;|&nbsp; Anfangsbestand 01.01.'+Y+': SK '+fb(cfg.sk)+' € · HK '+fb(cfg.hk)+' €</p></div><p>'+list.length+' Buchungen</p></div>'
     +'<table><thead><tr><th>Nr.</th><th>Datum</th><th>Buchungstext</th><th>Konto</th><th class="r">Einnahme €</th><th class="r">Ausgabe €</th><th>Verbucht unter (Kategorie → Kassenbericht)</th><th>Zusammensetzung der Zahlung</th></tr></thead><tbody>'+html+'</tbody>'
     +'<tfoot><tr><td colspan="4">Gesamt '+Y+' (ohne neutrale Umbuchungen)</td><td class="r">'+fb(tE)+'</td><td class="r">'+fb(tA)+'</td><td colspan="2">Endbestand 31.12.'+Y+': SK '+fb(sk)+' € · HK '+fb(hk)+' € · gesamt '+fb(r2(sk+hk))+' €</td></tr></tfoot></table>'
-    +'<p style="margin-top:3mm;font-size:6.5pt;color:#666">Hinweis: Die Gartenzuordnung erfolgt über die Gartennummer oder den Namen im Buchungstext. Einnahmen aus Jahresabrechnung und Neuvergaben erscheinen im Kassenbericht nicht einzeln, sondern über die Zahlungsliste 2025 bzw. die Neuvergaben-Liste.</p>'
+    +'<p style="margin-top:3mm;font-size:6.5pt;color:#666">Hinweis: Die Gartenzuordnung erfolgt über die Gartennummer oder den Namen im Buchungstext. Einnahmen aus Jahresabrechnung und Neuvergaben erscheinen im Kassenbericht nicht einzeln, sondern über die Zahlungsliste 2025 bzw. die Neuvergaben-Liste. Belege: '+(list.filter(function(e){return e.art==="Ausgabe"&&e.kat!=="Umbuchung"&&!kbRe[e.id];}).length)+' von '+(list.filter(function(e){return e.art==="Ausgabe"&&e.kat!=="Umbuchung";}).length)+' Ausgaben ohne Häkchen Rechnung vorliegend.</p>'
     +'<script>window.onload=function(){window.print();}<\/script></body></html>';
   var w=window.open('','_blank');if(w){w.document.write(out);w.document.close();}
 }
@@ -2116,7 +2169,7 @@ function sdDel(id){if(!confirm('Schuldner wirklich löschen?'))return;sd=sd.filt
 function setSdFl(f){sdFl=f;rp();}
 /* ══════════ /SCHULDNER ══════════ */
 
-window.A={berYearSet:berYearSet,nvYearSet:nvYearSet,closeNv:closeNv,zlYearSet:zlYearSet,payBook:payBook,payDel:payDel,closeZl25:closeZl25,closeYear:closeYear,kbYearSet:kbYearSet,slDel:slDel,listPrint:listPrint,kbDetailPrint:kbDetailPrint,zlDetailPrint:zlDetailPrint,nav:nav,mbFl:mbFl,mbOpen:mbOpen,mbSave:mbSave,mbClose:mbClose,rp:rp,pAll:pAll,pja:pja,setFl:setFl,setSfl:setSfl,openDet:openDet,closeDet:closeDet,setDtb:setDtb,svd:svd,qset:qset,qbuch:qbuch,nset:nset,nsave:nsave,nvNew:nvNew,nvSt:nvSt,nvCalc:nvCalc,nvSave:nvSave,kuNew:kuNew,kuSave:kuSave,nvEdit:nvEdit,nvDel:nvDel,kuEdit:kuEdit,kuDel:kuDel,slSt:slSt,slNew:slNew,slSave:slSave,scfg:scfg,p25Form:p25Form,savePorto25:savePorto25,p25Preview:p25Preview,p25Save:p25Save,p25Reset:p25Reset,kbFl:kbFl,kbSearch:kbSearch,kbDel:kbDel,saveBem:saveBem,saveMail:saveMail,doBackup:doBackup,doRestore:doRestore,printBer:printBer,genJA:genJA,kbEdit:kbEdit,kbCloseEdit:kbCloseEdit,kbSaveEdit:kbSaveEdit,kbReToggle:kbReToggle,kbEditArtChange:kbEditArtChange,printZL25:printZL25,ghSave:ghSave,ghLoad:ghLoad,ghSetToken:ghSetToken,ghClearToken:ghClearToken,saveNotiz:saveNotiz,sdNew:sdNew,sdEdit:sdEdit,sdSave:sdSave,sdDel:sdDel,setSdFl:setSdFl,sdSlToggle:sdSlToggle,sdCalcRest:sdCalcRest};
+window.A={runCheck:runCheck,kbBeleg:kbBeleg,berYearSet:berYearSet,nvYearSet:nvYearSet,closeNv:closeNv,zlYearSet:zlYearSet,payBook:payBook,payDel:payDel,closeZl25:closeZl25,closeYear:closeYear,kbYearSet:kbYearSet,slDel:slDel,listPrint:listPrint,kbDetailPrint:kbDetailPrint,zlDetailPrint:zlDetailPrint,nav:nav,mbFl:mbFl,mbOpen:mbOpen,mbSave:mbSave,mbClose:mbClose,rp:rp,pAll:pAll,pja:pja,setFl:setFl,setSfl:setSfl,openDet:openDet,closeDet:closeDet,setDtb:setDtb,svd:svd,qset:qset,qbuch:qbuch,nset:nset,nsave:nsave,nvNew:nvNew,nvSt:nvSt,nvCalc:nvCalc,nvSave:nvSave,kuNew:kuNew,kuSave:kuSave,nvEdit:nvEdit,nvDel:nvDel,kuEdit:kuEdit,kuDel:kuDel,slSt:slSt,slNew:slNew,slSave:slSave,scfg:scfg,p25Form:p25Form,savePorto25:savePorto25,p25Preview:p25Preview,p25Save:p25Save,p25Reset:p25Reset,kbFl:kbFl,kbSearch:kbSearch,kbDel:kbDel,saveBem:saveBem,saveMail:saveMail,doBackup:doBackup,doRestore:doRestore,printBer:printBer,genJA:genJA,kbEdit:kbEdit,kbCloseEdit:kbCloseEdit,kbSaveEdit:kbSaveEdit,kbReToggle:kbReToggle,kbEditArtChange:kbEditArtChange,printZL25:printZL25,ghSave:ghSave,ghLoad:ghLoad,ghSetToken:ghSetToken,ghClearToken:ghClearToken,saveNotiz:saveNotiz,sdNew:sdNew,sdEdit:sdEdit,sdSave:sdSave,sdDel:sdDel,setSdFl:setSdFl,sdSlToggle:sdSlToggle,sdCalcRest:sdCalcRest};
 document.querySelectorAll('.ni,.bni').forEach(function(b){b.addEventListener('click',function(){nav(b.dataset.p);});});
 nav('dash');
 })();
