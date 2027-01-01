@@ -1376,7 +1376,21 @@ function rber26(){
       jaKats.sa=r2(jaKats.sa+r2(d.sa*f));
     }
   });
-  var jaGes=r2(jaKats.pa+jaKats.mb+jaKats.bk+jaKats.wa+jaKats.sa+jaKats.pfl);
+  var jaRechn=r2(jaKats.pa+jaKats.mb+jaKats.bk+jaKats.wa+jaKats.sa+jaKats.pfl);
+  // Abstimmung mit den tatsaechlichen Kassenbuch-Einnahmen (Jahresabrechnung)
+  var JA_KATS=['Pacht','Flächenpacht','Jahresabrechnung (JA)','Mitgliedsbeitrag','Betriebskosten','Wasser','Wasseruhr','Einbau Wasseruhr','Energie','Strom (Energie)','Pflichtstunden','Offene Ford. JA'];
+  var NV_KATS=['Sicherheitsleistung','Aufnahmegebühr','Gartenverkauf','Neuvergabe'];
+  function kbSum(kats){return r2(ents.filter(function(e){return e.art==='Einnahme'&&kats.indexOf(e.kat)>=0;}).reduce(function(s,e){return s+e.betrag;},0));}
+  var kbJA=kbSum(JA_KATS), kbVJ=kbSum(['Offene Ford. Vorjahr']), kbNV=kbSum(NV_KATS);
+  var jaPorto=0;
+  G25.forEach(function(g){
+    if(g25Bez(g)<=0)return;
+    var o=ov25[g[0]]||{};var po=o.porto?o.porto:0;
+    if(!po){var dif=r2((g[11]||0)-(g[10]||0));if(dif>0&&dif<100)po=dif;}
+    jaPorto=r2(jaPorto+po);
+  });
+  var jaRest=r2(kbJA-jaRechn-jaPorto);
+  var jaGes=r2(jaRechn+jaPorto+jaRest+kbVJ);
   var jaBez=jaGes;
 
   // ── Block 2: Einnahmen aus Neuvergaben 2026 (direkt aus NV-Daten) ───────────
@@ -1388,7 +1402,9 @@ function rber26(){
     nvKats.kauf=r2(nvKats.kauf+(e.kaufpreis||0));
     nvKats.sl =r2(nvKats.sl +(e.sl||0));
   });
-  var nvGes=r2(nvKats.mb+nvKats.auf+nvKats.kauf+nvKats.sl);
+  var nvRechn=r2(nvKats.mb+nvKats.auf+nvKats.kauf+nvKats.sl);
+  var nvAbw=r2(kbNV-nvRechn);
+  var nvGes=r2(nvRechn+nvAbw);
 
   // ── Block 3: Sonstige KB-Einnahmen (ohne JA- und NV-Kategorien) ──────────
   var skipKats=['Pacht','Flächenpacht','Jahresabrechnung (JA)','Mitgliedsbeitrag','Betriebskosten',
@@ -1442,6 +1458,9 @@ function rber26(){
     +(jaKats.wa >0?row('Wasser',jaKats.wa,false,'#1a1a1a',true):'')
     +(jaKats.sa >0?row('Strom',jaKats.sa,false,'#1a1a1a',true):'')
     +(jaKats.pfl>0?row('Pflichtstunden',jaKats.pfl,false,'#1a1a1a',true):'')
+    +(jaPorto>0?row('Porto Jahresabrechnung',jaPorto,false,'#1a1a1a',true):'')
+    +(jaRest!==0?row('Weitere Zahlungen laut Kassenbuch (Mehr-/Teilzahlungen, Rückstände)',jaRest,false,'#1a1a1a',true):'')
+    +(kbVJ!==0?row('Offene Forderungen Vorjahr (JA 2024)',kbVJ,false,'#1a1a1a',true):'')
     +row('Einnahmen JA 2025 gesamt',jaGes,true,'#2E7D32')
     +'</table></div>'
     // Block 2: Sonstige Einnahmen
@@ -1461,6 +1480,7 @@ function rber26(){
     +(nvKats.auf >0?row('Aufnahmegebühr',nvKats.auf,false,'#1a1a1a',true):'')
     +(nvKats.kauf>0?row('Kaufpreis / Gartenverkauf',nvKats.kauf,false,'#1a1a1a',true):'')
     +(nvKats.sl  >0?row('Sicherheitsleistung',nvKats.sl,false,'#1a1a1a',true):'')
+    +(nvAbw!==0?row('Abweichung Vergabedaten zu Kassenbuch',nvAbw,false,'#1a1a1a',true):'')
     +row('Einnahmen NV gesamt',nvGes,true,'#1a6b8a')
     +'</table></div>':'')
     // Einnahmen-Summe
