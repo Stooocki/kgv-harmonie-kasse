@@ -100,8 +100,8 @@ td{padding:7px 10px;border-bottom:.5px solid #f3f3f1;vertical-align:middle;font-
     <button class="ni" data-p="ber"><i class="ti ti-report-analytics"></i><span>Kassenbericht</span></button>
     <button class="ni" data-p="mitgl"><i class="ti ti-users"></i><span>Mitglieder</span></button>
     <div class="sep"></div>
-    <button class="ni" data-p="zl25"><i class="ti ti-calendar-check"></i><span>Zahlungsliste 2025</span></button>
-    <button class="ni" data-p="zl26"><i class="ti ti-calendar-event"></i><span>Zahlungsliste 2026</span></button>
+    <button class="ni" data-p="zl25" style="display:none"><i class="ti ti-calendar-check"></i><span>Zahlungsliste 2025</span></button>
+    <button class="ni" data-p="zl26"><i class="ti ti-calendar-event"></i><span>Zahlungsliste</span></button>
     <button class="ni" data-p="nv"><i class="ti ti-transfer"></i><span>Neuvergaben 2026</span></button>
     <button class="ni" data-p="kaution"><i class="ti ti-lock"></i><span>Kautionen</span></button>
     <button class="ni" data-p="schuldner"><i class="ti ti-gavel"></i><span>Schuldner</span></button>
@@ -117,8 +117,8 @@ td{padding:7px 10px;border-bottom:.5px solid #f3f3f1;vertical-align:middle;font-
   <button class="bni" data-p="neu"><i class="ti ti-circle-plus"></i>Neu</button>
   <button class="bni" data-p="ber"><i class="ti ti-report-analytics"></i>Bericht</button>
   <button class="bni" data-p="mitgl"><i class="ti ti-users"></i>Mitglieder</button>
-  <button class="bni" data-p="zl26"><i class="ti ti-calendar-event"></i>ZL 2026</button>
-  <button class="bni" data-p="zl25"><i class="ti ti-calendar-check"></i>ZL 2025</button>
+  <button class="bni" data-p="zl26"><i class="ti ti-calendar-event"></i>Zahlungsliste</button>
+  <button class="bni" data-p="zl25" style="display:none"><i class="ti ti-calendar-check"></i>ZL 2025</button>
   <button class="bni" data-p="nv"><i class="ti ti-transfer"></i>Vergaben</button>
   <button class="bni" data-p="kaution"><i class="ti ti-lock"></i>Kautionen</button>
   <button class="bni" data-p="schuldner"><i class="ti ti-gavel"></i>Schuldner</button>
@@ -342,7 +342,8 @@ var cfg=lsGet('kgv_c')||{sk:23987.64,hk:962.32,porto:1.00};
 var curYear=parseInt(lsGet('kgv_year'))||2026;
 var arch=lsGet('kgv_arch')||{};
 var zl25Closed=!!(arch['2025']&&arch['2025'].zl);
-var kbYear=null; // im Kassenbuch angezeigtes Archivjahr (null = aktuelles Jahr)
+var kbYear=null;
+var zlYear=2026; // angezeigtes Jahr in der Zahlungsliste // im Kassenbuch angezeigtes Archivjahr (null = aktuelles Jahr)
 function withYear(y,fn){
   var a=arch[String(y)];
   if(!a||!a.kb)return fn();
@@ -366,20 +367,21 @@ var nfs={k:'SK',a:'Ausgabe'},qfs={k:'SK',a:'Ausgabe'};
 var eu=function(v){return Number(v||0).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';};
 var r2=function(n){return Math.round((n||0)*100)/100;};
 var td=function(){return new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});};
-function nav(p){pg=p;det=null;dtb='zaehl';
+function nav(p){if(p==='zl25'){zlYear=2025;p='zl26';}else if(p==='zl26'){zlYear=2026;}
+pg=p;det=null;dtb='zaehl';
 document.querySelectorAll('.ni,.bni').forEach(function(b){b.classList.toggle('act',b.dataset.p===p);});
 try{if(zl25Closed){document.querySelectorAll('[data-p="zl25"]').forEach(function(b){var sp=b.querySelector('span');if(sp)sp.textContent='Zahlungsliste 2025 (Archiv)';else b.lastChild.textContent='ZL 2025 (Archiv)';});}}catch(e){}
 try{var _sbp=document.querySelector('.sbf p');if(_sbp)_sbp.textContent='Zwickau · '+curYear;}catch(e){}
-var ttl={dash:'Dashboard',kb:'Kassenbuch',neu:'Neue Buchung',zl25:'Zahlungsliste 2025'+(zl25Closed?' (Archiv)':''),zl26:'Zahlungsliste 2026',nv:'Neuvergaben & Kündigungen 2026',kaution:'Kautionen',schuldner:'Schuldner',cfg:'Einstellungen',mitgl:'Mitglieder',ber:'Kassenbericht 2026',notizen:'Notizen'};
+var ttl={dash:'Dashboard',kb:'Kassenbuch',neu:'Neue Buchung',zl25:'Zahlungsliste',zl26:'Zahlungsliste',nv:'Neuvergaben & Kündigungen 2026',kaution:'Kautionen',schuldner:'Schuldner',cfg:'Einstellungen',mitgl:'Mitglieder',ber:'Kassenbericht 2026',notizen:'Notizen'};
 document.getElementById('TBT').textContent=ttl[p]||p;
 document.getElementById('NVAB').style.display=p==='nv'?'flex':'none';
 document.getElementById('KUAB').style.display=p==='nv'?'flex':'none';
 document.getElementById('KNAB').style.display=p==='kaution'?'flex':'none';
-document.getElementById('PAB').style.display=p==='zl26'?'flex':'none';
+document.getElementById('PAB').style.display=(p==='zl26'&&zlYear===2026)?'flex':'none';
 document.getElementById('SDAB').style.display=p==='schuldner'?'flex':'none';
 rp();}
 function rp(){var c=document.getElementById('CT');if(pg==='zl26'&&det){c.innerHTML=rdet(det);return;}
-var fn={dash:rdash,kb:rkb,neu:rneu,zl25:rzl25,zl26:rzl26,nv:rnv,kaution:rkaut,schuldner:rschuldner,cfg:rcfg,mitgl:rmb,ber:rber,notizen:rnotizen};
+var fn={dash:rdash,kb:rkb,neu:rneu,zl25:rzl25,zl26:rzlTab,nv:rnv,kaution:rkaut,schuldner:rschuldner,cfg:rcfg,mitgl:rmb,ber:rber,notizen:rnotizen};
 c.innerHTML=fn[pg]?fn[pg]():'';if(pg==='mitgl')setTimeout(mbBind,0);}
 function kpis(){var f=function(k,a){return ents.filter(function(e){return e.konto===k&&e.art===a;}).reduce(function(s,e){return s+e.betrag;},0);};var fu=function(a){return ents.filter(function(e){return e.kat==='Umbuchung'&&e.art===a;}).reduce(function(s,e){return s+e.betrag;},0);};
 return{sk:r2(cfg.sk+f('SK','Einnahme')-f('SK','Ausgabe')),hk:r2(cfg.hk+f('HK','Einnahme')-f('HK','Ausgabe')),ein:r2(f('SK','Einnahme')+f('HK','Einnahme')-fu('Einnahme')),aus:r2(f('SK','Ausgabe')+f('HK','Ausgabe')-fu('Ausgabe'))};}
@@ -695,6 +697,12 @@ function p25Reset(gnr){if(zl25Closed)return;
 }
 function saveBem(gnr,val){var o=ov[gnr]||{};o.bemerkung=val;ov[gnr]=o;lsSet('kgv_o',ov);}
 function saveMail(gnr,chk){var o=ov[gnr]||{};o.mail=chk;ov[gnr]=o;lsSet('kgv_o',ov);}
+function rzlTab(){
+  function chip(y,lbl,on){return'<button class="fb'+(on?' on':'')+'" onclick="A.zlYearSet('+y+')">'+lbl+'</button>';}
+  var bar='<div style="display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap"><span style="font-size:11px;color:#888">Jahr:</span><div class="fbr" style="margin:0">'+chip(2026,'2026 (aktuell)',zlYear===2026)+chip(2025,zlYear===2025||zl25Closed?'2025'+(zl25Closed?' (Archiv)':''):'2025',zlYear===2025)+'</div></div>';
+  return bar+(zlYear===2025?rzl25():rzl26());
+}
+function zlYearSet(y){zlYear=y;det=null;document.getElementById('PAB').style.display=(pg==='zl26'&&y===2026)?'flex':'none';rp();}
 function rzl26(){var d=fl==='offen'?G26.filter(function(g){return calc(gd(g[0])).of>0;}):fl==='bezahlt'?G26.filter(function(g){var c=calc(gd(g[0]));return c.of<=0&&c.bez>0;}):G26;
 var ts=d.reduce(function(s,g){var c=calc(gd(g[0]));var _o=ov[g[0]]||{};var _mbM=members.find(function(m){return String(m.gnr)===String(g[0]);});var _hE=!!(g[7]||(_mbM?_mbM.email:'')||_o.email);var _ms=(_o.mail===true)||(_o.mail===undefined&&_hE);var _p=(_ms||ZWEITGARTEN[String(g[0])])?0:r2(cfg.porto||0);return{ges:s.ges+c.ges,bez:s.bez+c.bez,of:s.of+c.of,porto:s.porto+_p,zz:s.zz+r2(c.of+_p)};},{ges:0,bez:0,of:0,porto:0,zz:0});
 return unbookedNote()+'<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button onclick="A.zlDetailPrint(2026)" style="background:#2c5282;color:#fff;border:none;border-radius:7px;padding:7px 15px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px"><i class="ti ti-list-details"></i>Detaildruck 2026</button></div><div class="fbr">'+['alle','offen','bezahlt'].map(function(f){return'<button class="fb'+(fl===f?' on':'')+'" onclick="A.setFl(\''+f+'\')">'+(f==='alle'?'Alle':f==='offen'?'Offen':'Bezahlt')+'</button>';}).join('')+'<span style="margin-left:auto;font-size:11px;color:#888;align-self:center">'+d.length+' Gärten</span></div>'
@@ -2063,7 +2071,7 @@ function sdDel(id){if(!confirm('Schuldner wirklich löschen?'))return;sd=sd.filt
 function setSdFl(f){sdFl=f;rp();}
 /* ══════════ /SCHULDNER ══════════ */
 
-window.A={payBook:payBook,payDel:payDel,closeZl25:closeZl25,closeYear:closeYear,kbYearSet:kbYearSet,slDel:slDel,listPrint:listPrint,kbDetailPrint:kbDetailPrint,zlDetailPrint:zlDetailPrint,nav:nav,mbFl:mbFl,mbOpen:mbOpen,mbSave:mbSave,mbClose:mbClose,rp:rp,pAll:pAll,pja:pja,setFl:setFl,setSfl:setSfl,openDet:openDet,closeDet:closeDet,setDtb:setDtb,svd:svd,qset:qset,qbuch:qbuch,nset:nset,nsave:nsave,nvNew:nvNew,nvSt:nvSt,nvCalc:nvCalc,nvSave:nvSave,kuNew:kuNew,kuSave:kuSave,nvEdit:nvEdit,nvDel:nvDel,kuEdit:kuEdit,kuDel:kuDel,slSt:slSt,slNew:slNew,slSave:slSave,scfg:scfg,p25Form:p25Form,savePorto25:savePorto25,p25Preview:p25Preview,p25Save:p25Save,p25Reset:p25Reset,kbFl:kbFl,kbSearch:kbSearch,kbDel:kbDel,saveBem:saveBem,saveMail:saveMail,doBackup:doBackup,doRestore:doRestore,printBer:printBer,genJA:genJA,kbEdit:kbEdit,kbCloseEdit:kbCloseEdit,kbSaveEdit:kbSaveEdit,kbReToggle:kbReToggle,kbEditArtChange:kbEditArtChange,printZL25:printZL25,ghSave:ghSave,ghLoad:ghLoad,ghSetToken:ghSetToken,ghClearToken:ghClearToken,saveNotiz:saveNotiz,sdNew:sdNew,sdEdit:sdEdit,sdSave:sdSave,sdDel:sdDel,setSdFl:setSdFl,sdSlToggle:sdSlToggle,sdCalcRest:sdCalcRest};
+window.A={zlYearSet:zlYearSet,payBook:payBook,payDel:payDel,closeZl25:closeZl25,closeYear:closeYear,kbYearSet:kbYearSet,slDel:slDel,listPrint:listPrint,kbDetailPrint:kbDetailPrint,zlDetailPrint:zlDetailPrint,nav:nav,mbFl:mbFl,mbOpen:mbOpen,mbSave:mbSave,mbClose:mbClose,rp:rp,pAll:pAll,pja:pja,setFl:setFl,setSfl:setSfl,openDet:openDet,closeDet:closeDet,setDtb:setDtb,svd:svd,qset:qset,qbuch:qbuch,nset:nset,nsave:nsave,nvNew:nvNew,nvSt:nvSt,nvCalc:nvCalc,nvSave:nvSave,kuNew:kuNew,kuSave:kuSave,nvEdit:nvEdit,nvDel:nvDel,kuEdit:kuEdit,kuDel:kuDel,slSt:slSt,slNew:slNew,slSave:slSave,scfg:scfg,p25Form:p25Form,savePorto25:savePorto25,p25Preview:p25Preview,p25Save:p25Save,p25Reset:p25Reset,kbFl:kbFl,kbSearch:kbSearch,kbDel:kbDel,saveBem:saveBem,saveMail:saveMail,doBackup:doBackup,doRestore:doRestore,printBer:printBer,genJA:genJA,kbEdit:kbEdit,kbCloseEdit:kbCloseEdit,kbSaveEdit:kbSaveEdit,kbReToggle:kbReToggle,kbEditArtChange:kbEditArtChange,printZL25:printZL25,ghSave:ghSave,ghLoad:ghLoad,ghSetToken:ghSetToken,ghClearToken:ghClearToken,saveNotiz:saveNotiz,sdNew:sdNew,sdEdit:sdEdit,sdSave:sdSave,sdDel:sdDel,setSdFl:setSdFl,sdSlToggle:sdSlToggle,sdCalcRest:sdCalcRest};
 document.querySelectorAll('.ni,.bni').forEach(function(b){b.addEventListener('click',function(){nav(b.dataset.p);});});
 nav('dash');
 })();
