@@ -341,6 +341,7 @@ var cfg=lsGet('kgv_c')||{sk:23987.64,hk:962.32,porto:1.00};
 // Jahresarchiv: abgeschlossene Jahre (schreibgeschützt). curYear = aktuelles Buchungsjahr.
 var curYear=parseInt(lsGet('kgv_year'))||2026;
 var arch=lsGet('kgv_arch')||{};
+var zl25Closed=!!(arch['2025']&&arch['2025'].zl);
 var kbYear=null; // im Kassenbuch angezeigtes Archivjahr (null = aktuelles Jahr)
 function withYear(y,fn){
   var a=arch[String(y)];
@@ -367,8 +368,9 @@ var r2=function(n){return Math.round((n||0)*100)/100;};
 var td=function(){return new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});};
 function nav(p){pg=p;det=null;dtb='zaehl';
 document.querySelectorAll('.ni,.bni').forEach(function(b){b.classList.toggle('act',b.dataset.p===p);});
+try{if(zl25Closed){document.querySelectorAll('[data-p="zl25"]').forEach(function(b){var sp=b.querySelector('span');if(sp)sp.textContent='Zahlungsliste 2025 (Archiv)';else b.lastChild.textContent='ZL 2025 (Archiv)';});}}catch(e){}
 try{var _sbp=document.querySelector('.sbf p');if(_sbp)_sbp.textContent='Zwickau · '+curYear;}catch(e){}
-var ttl={dash:'Dashboard',kb:'Kassenbuch',neu:'Neue Buchung',zl25:'Zahlungsliste 2025',zl26:'Zahlungsliste 2026',nv:'Neuvergaben & Kündigungen 2026',kaution:'Kautionen',schuldner:'Schuldner',cfg:'Einstellungen',mitgl:'Mitglieder',ber:'Kassenbericht 2026',notizen:'Notizen'};
+var ttl={dash:'Dashboard',kb:'Kassenbuch',neu:'Neue Buchung',zl25:'Zahlungsliste 2025'+(zl25Closed?' (Archiv)':''),zl26:'Zahlungsliste 2026',nv:'Neuvergaben & Kündigungen 2026',kaution:'Kautionen',schuldner:'Schuldner',cfg:'Einstellungen',mitgl:'Mitglieder',ber:'Kassenbericht 2026',notizen:'Notizen'};
 document.getElementById('TBT').textContent=ttl[p]||p;
 document.getElementById('NVAB').style.display=p==='nv'?'flex':'none';
 document.getElementById('KUAB').style.display=p==='nv'?'flex':'none';
@@ -419,13 +421,13 @@ var nvOf=nv.filter(function(e){return e.bezahlt!=='Ja';});
 var sumSL=sl.filter(function(e){return e.status==='hinterlegt';}).reduce(function(s,e){return s+e.betrag;},0);
 var rows=ents.slice().sort(function(a,b){return(b.id||0)-(a.id||0);}).slice(0,6).map(function(e){return'<tr><td style="color:#888;font-size:11px">'+e.datum+'</td><td style="font-weight:500">'+e.bez+'</td><td><span class="bd '+(e.konto==='SK'?'ok':'pa')+'">'+e.konto+'</span></td><td class="r '+(e.art==='Einnahme'?'pos':'neg')+'">'+(e.art==='Einnahme'?'+':'-')+eu(e.betrag)+'</td></tr>';}).join('');
 return '<div style="display:flex;justify-content:flex-end;margin-bottom:6px"><span style="font-size:10px;color:#aaa">&#128338; Stand: '+lastChange()+'</span></div>'
-+'<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:14px">'
++'<div style="display:grid;grid-template-columns:repeat('+(zl25Closed?3:4)+',minmax(0,1fr));gap:9px;margin-bottom:14px">'
 +'<div class="kc g"><div class="kl">Kontostand</div><div class="kv">'+eu(ges)+'</div><div class="ks">SK '+eu(k.sk)+' · HK '+eu(k.hk)+'</div></div>'
-+'<div class="kc" style="border-left:3px solid #C0521B"><div class="kl">Offen ZL 2025</div><div class="kv" style="color:#C0521B">'+eu(ofs25)+'</div><div class="ks">'+ofn25.length+' Gärten</div></div>'
++'<div class="kc" style="border-left:3px solid #C0521B'+(zl25Closed?';display:none':'')+'"><div class="kl">Offen ZL 2025</div><div class="kv" style="color:#C0521B">'+eu(ofs25)+'</div><div class="ks">'+ofn25.length+' Gärten</div></div>'
 +'<div class="kc" style="border-left:3px solid #F59E0B"><div class="kl">NV ausstehend</div><div class="kv" style="color:#B45309">'+nvOf.length+'</div><div class="ks">'+eu(nvOf.reduce(function(s,e){return s+e.gesamt;},0))+'</div></div>'
 +'<div class="kc" style="border-left:3px solid '+(sal>=0?'#2E7D32':'#991B1B')+'"><div class="kl">Jahressaldo</div><div class="kv" style="color:'+(sal>=0?'#2E7D32':'#991B1B')+'">'+(sal>=0?'+':'')+eu(sal)+'</div><div class="ks">Ein: '+eu(k.ein)+' · Aus: '+eu(k.aus)+'</div></div>'
 +'</div>'
-+'<div class="cd" style="margin-bottom:14px">'
++'<div class="cd" style="margin-bottom:14px'+(zl25Closed?';display:none':'')+'">'
 +'<div class="ch" style="background:#FFF5F5"><h3 style="color:#991B1B">Offene Zahlungen</h3><span style="font-size:11px;color:#991B1B;font-weight:500">Offen: '+eu(ofs25)+'</span></div>'
 +'<table><thead><tr><th>G-Nr.</th><th>Name</th><th>Vorname</th><th class="r">Zu zahlen</th><th class="r">Bezahlt</th><th class="r">Offen</th><th>Status</th></tr></thead><tbody>'
 +ofn25.map(function(g){
@@ -589,6 +591,19 @@ function closeYear(){
   alert('Kassenbuch '+Y+' ist archiviert. Das Kassenbuch '+curYear+' beginnt mit SK '+eu(cfg.sk)+' und HK '+eu(cfg.hk)+'.');
   nav('dash');
 }
+function closeZl25(){
+  if(zl25Closed){alert('Die Zahlungsliste 2025 ist bereits archiviert.');return;}
+  var of=G25.filter(function(g){return g25Of(g)>0;});
+  var sum=r2(of.reduce(function(s,g){return s+g25Of(g);},0));
+  var msg='Zahlungsliste 2025 archivieren?\n\n'+G25.length+' Gärten, davon '+of.length+' mit offenem Betrag ('+eu(sum)+')\n\nDanach ist die Liste nur noch lesbar und druckbar, und die offenen Zahlungen 2025 verschwinden vom Dashboard. Der Kassenbericht 2026 und die Detaildrucke bleiben unverändert. Vorher wird ein Backup heruntergeladen.';
+  if(!confirm(msg))return;
+  doBackup();
+  arch['2025']={zl:{ov:JSON.parse(JSON.stringify(ov25)),closed:td()}};
+  lsSet('kgv_arch',arch);
+  zl25Closed=true;
+  alert('Zahlungsliste 2025 ist archiviert.');
+  location.reload();
+}
 function kbFl(k,v){kbfl[k]=v;rp();}
 function kbSearch(v){kbfl.suche=v;rp();}
 function kbReToggle(id,checked){kbRe[id]=!!checked;lsSet('kgv_kb_re',kbRe);}
@@ -602,13 +617,13 @@ function g25Of(g){var o=ov25[g[0]];var bez=o!==undefined?r2(o.bezahlt):r2((g[11]
 function g25Uber(g){var o=ov25[g[0]];var bez=o!==undefined?r2(o.bezahlt):r2((g[11]||0)-(g[12]||0));var porto=o&&o.porto?o.porto:0;return r2(Math.max(0,bez-(g[11]||0)-porto));}
 function rzl25(){
 var ts=G25.reduce(function(s,g){return{bez:s.bez+g25Bez(g),of:s.of+g25Of(g)};},{bez:0,of:0});
-return'<p style="font-size:11px;color:#888;margin-bottom:8px"><i class="ti ti-info-circle"></i> Auf einen Garten klicken um Zahlung zu erfassen</p>'
+return(zl25Closed?'<div style="background:#EEF4FB;border:.5px solid #BFD3EA;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:12px;color:#2c5282">🔒 <b>Archiv 2025</b> – schreibgeschützt (abgeschlossen am '+(arch['2025'].zl.closed||'–')+'). Ansehen und Drucken ist möglich, Zahlungen werden nicht mehr erfasst.</div>':'<p style="font-size:11px;color:#888;margin-bottom:8px"><i class="ti ti-info-circle"></i> Auf einen Garten klicken um Zahlung zu erfassen</p>')
 +'<div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px"><button onclick="A.zlDetailPrint(2025)" style="background:#2c5282;color:#fff;border:none;border-radius:7px;padding:7px 15px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px"><i class="ti ti-list-details"></i>Detaildruck 2025</button><button onclick="A.printZL25()" style="background:#1F5C2E;color:#fff;border:none;border-radius:7px;padding:7px 15px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px"><i class="ti ti-printer"></i>ZL 2025 drucken</button></div>'+'<div class="cd"><table><thead><tr><th>Nr.</th><th>Name</th><th>Vorname</th><th class="r">m²</th><th class="r">Pacht</th><th class="r">BK</th><th class="r">MB</th><th class="r">Wasser</th><th class="r">Strom</th><th class="r">Pfl.Std.</th><th class="r">JA</th><th class="r">Porto</th><th class="r">Bezahlt</th><th class="r">Offen</th><th>Status</th></tr></thead><tbody>'
 +G25.map(function(g){
   var bez=g25Bez(g),of=g25Of(g);
   var uber=g25Uber(g);var st=uber>0?'<span class="bd" style="background:#7c3aed;color:#fff">Zu viel: '+eu(uber)+'</span>':of<=0&&bez>0?'<span class="bd ok">Bezahlt</span>':of>0&&bez>0?'<span class="bd pa">Teilz.</span>':of>0?'<span class="bd of">Offen</span>':'<span class="bd ls">–</span>';
   var changed=ov25[g[0]]!==undefined;
-  return'<tr style="cursor:pointer'+(of<=0?' opacity:.6':'')+'" onclick="A.p25Form(\''+g[0]+'\')">'
+  return'<tr style="'+(zl25Closed?'':'cursor:pointer')+(of<=0?';opacity:.6':'')+'"'+(zl25Closed?'':' onclick="A.p25Form(\''+g[0]+'\')"')+'>'
     +'<td style="font-weight:500;color:#1F5C2E">G '+g[0]+(changed?'<span style="color:#F59E0B;margin-left:3px;font-size:10px">✏</span>':'')+'</td>'
     +'<td style="color:#1a1a1a;font-weight:600">'+g[1]+'</td><td style="color:#555">'+(g[2]||'')+'</td>'
     +'<td class="r" style="color:#888">'+(g[3]||'–')+'</td>'
@@ -624,6 +639,7 @@ return'<p style="font-size:11px;color:#888;margin-bottom:8px"><i class="ti ti-in
     +'<td>'+st+'</td></tr>';}).join('')
 +'</tbody></table><div class="tf"><span>'+G25.length+' Gärten · '+G25.filter(function(g){return g25Of(g)>0;}).length+' offen</span><span>Bez: <strong style="color:#2E7D32">'+eu(ts.bez)+'</strong> · Off: <strong style="color:#991B1B">'+eu(ts.of)+'</strong></span></div></div>';}
 function p25Form(gnr){
+  if(zl25Closed)return;
   var g=G25.find(function(x){return x[0]===gnr;});if(!g)return;
   var ges=r2(g[11]||0);
   var bez=g25Bez(g),of=g25Of(g);
@@ -662,13 +678,14 @@ function p25Preview(ges){
   else h.innerHTML='';
 }
 function p25Save(gnr){
+  if(zl25Closed)return;
   var bet=parseFloat(document.getElementById('P25B').value)||0;
   var dat=document.getElementById('P25D').value||td();
   var _ms=document.getElementById('P25M');ov25[gnr]={bezahlt:bet,datum:dat};if(_ms&&_ms.value)ov25[gnr].mahnstufe=_ms.value;
   lsSet('kgv_o25',ov25);
   nav('zl25');
 }
-function p25Reset(gnr){
+function p25Reset(gnr){if(zl25Closed)return;
   if(!confirm('Zahlung für G '+gnr+' zurücksetzen?'))return;
   delete ov25[gnr];lsSet('kgv_o25',ov25);nav('zl25');
 }
@@ -842,7 +859,9 @@ return'<div style="max-width:480px;display:flex;flex-direction:column;gap:10px">
   +'<div class="sc"><h4>Jahresabschluss</h4>'
   +'<div style="font-size:12px;color:#555;line-height:1.5;margin-bottom:10px">Schließt das Buchungsjahr <b>'+curYear+'</b> ab: Das Kassenbuch wird unverändert ins Archiv übernommen (nur lesbar, druckbar) und das Kassenbuch '+(curYear+1)+' beginnt leer mit den Endbeständen als Anfangsbestand. Vorher wird automatisch ein Backup heruntergeladen.'
   +(Object.keys(arch).length?'<br><span style="color:#888">Bereits archiviert: '+Object.keys(arch).sort().join(', ')+'</span>':'')+'</div>'
-  +'<button class="bs" onclick="A.closeYear()">Kassenbuch '+curYear+' archivieren</button></div>'
+  +'<button class="bs" onclick="A.closeYear()">Kassenbuch '+curYear+' archivieren</button>'
+  +'<div style="font-size:12px;color:#555;line-height:1.5;margin:14px 0 10px;padding-top:10px;border-top:.5px solid #eee">Die <b>Zahlungsliste 2025</b> wird ebenfalls nur noch lesbar und druckbar. Die offenen Zahlungen 2025 verschwinden dann vom Dashboard.'+(zl25Closed?'<br><span style="color:#888">Bereits archiviert am '+(arch['2025'].zl.closed||'–')+'</span>':'')+'</div>'
+  +(zl25Closed?'':'<button class="bs" onclick="A.closeZl25()">Zahlungsliste 2025 archivieren</button>')+'</div>'
   +'<div class="sc"><h4>Statistik</h4>'
   +'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:12px">'
   +'<div><div style="color:#888;margin-bottom:3px">KB-Buchungen</div><div style="font-size:16px;font-weight:500">'+ents.length+'</div></div>'
@@ -1580,7 +1599,7 @@ function genJA(gnr){
   }
 }
 
-function savePorto25(gnr,val){var v=parseFloat(val)||0;var o=ov25[gnr]||{};if(v>0){o.porto=v;}else{delete o.porto;}if(Object.keys(o).length>0){ov25[gnr]=o;}else{delete ov25[gnr];}lsSet('kgv_o25',ov25);rp();}
+function savePorto25(gnr,val){if(zl25Closed)return;var v=parseFloat(val)||0;var o=ov25[gnr]||{};if(v>0){o.porto=v;}else{delete o.porto;}if(Object.keys(o).length>0){ov25[gnr]=o;}else{delete ov25[gnr];}lsSet('kgv_o25',ov25);rp();}
 
 function zlDetailPrint(jahr){
   var now=new Date();var dat=now.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
@@ -1994,7 +2013,7 @@ function sdDel(id){if(!confirm('Schuldner wirklich löschen?'))return;sd=sd.filt
 function setSdFl(f){sdFl=f;rp();}
 /* ══════════ /SCHULDNER ══════════ */
 
-window.A={closeYear:closeYear,kbYearSet:kbYearSet,slDel:slDel,listPrint:listPrint,kbDetailPrint:kbDetailPrint,zlDetailPrint:zlDetailPrint,nav:nav,mbFl:mbFl,mbOpen:mbOpen,mbSave:mbSave,mbClose:mbClose,rp:rp,pAll:pAll,pja:pja,setFl:setFl,setSfl:setSfl,openDet:openDet,closeDet:closeDet,setDtb:setDtb,svd:svd,qset:qset,qbuch:qbuch,nset:nset,nsave:nsave,nvNew:nvNew,nvSt:nvSt,nvCalc:nvCalc,nvSave:nvSave,kuNew:kuNew,kuSave:kuSave,nvEdit:nvEdit,nvDel:nvDel,kuEdit:kuEdit,kuDel:kuDel,slSt:slSt,slNew:slNew,slSave:slSave,scfg:scfg,p25Form:p25Form,savePorto25:savePorto25,p25Preview:p25Preview,p25Save:p25Save,p25Reset:p25Reset,kbFl:kbFl,kbSearch:kbSearch,kbDel:kbDel,saveBem:saveBem,saveMail:saveMail,doBackup:doBackup,doRestore:doRestore,printBer:printBer,genJA:genJA,kbEdit:kbEdit,kbCloseEdit:kbCloseEdit,kbSaveEdit:kbSaveEdit,kbReToggle:kbReToggle,kbEditArtChange:kbEditArtChange,printZL25:printZL25,ghSave:ghSave,ghLoad:ghLoad,ghSetToken:ghSetToken,ghClearToken:ghClearToken,saveNotiz:saveNotiz,sdNew:sdNew,sdEdit:sdEdit,sdSave:sdSave,sdDel:sdDel,setSdFl:setSdFl,sdSlToggle:sdSlToggle,sdCalcRest:sdCalcRest};
+window.A={closeZl25:closeZl25,closeYear:closeYear,kbYearSet:kbYearSet,slDel:slDel,listPrint:listPrint,kbDetailPrint:kbDetailPrint,zlDetailPrint:zlDetailPrint,nav:nav,mbFl:mbFl,mbOpen:mbOpen,mbSave:mbSave,mbClose:mbClose,rp:rp,pAll:pAll,pja:pja,setFl:setFl,setSfl:setSfl,openDet:openDet,closeDet:closeDet,setDtb:setDtb,svd:svd,qset:qset,qbuch:qbuch,nset:nset,nsave:nsave,nvNew:nvNew,nvSt:nvSt,nvCalc:nvCalc,nvSave:nvSave,kuNew:kuNew,kuSave:kuSave,nvEdit:nvEdit,nvDel:nvDel,kuEdit:kuEdit,kuDel:kuDel,slSt:slSt,slNew:slNew,slSave:slSave,scfg:scfg,p25Form:p25Form,savePorto25:savePorto25,p25Preview:p25Preview,p25Save:p25Save,p25Reset:p25Reset,kbFl:kbFl,kbSearch:kbSearch,kbDel:kbDel,saveBem:saveBem,saveMail:saveMail,doBackup:doBackup,doRestore:doRestore,printBer:printBer,genJA:genJA,kbEdit:kbEdit,kbCloseEdit:kbCloseEdit,kbSaveEdit:kbSaveEdit,kbReToggle:kbReToggle,kbEditArtChange:kbEditArtChange,printZL25:printZL25,ghSave:ghSave,ghLoad:ghLoad,ghSetToken:ghSetToken,ghClearToken:ghClearToken,saveNotiz:saveNotiz,sdNew:sdNew,sdEdit:sdEdit,sdSave:sdSave,sdDel:sdDel,setSdFl:setSdFl,sdSlToggle:sdSlToggle,sdCalcRest:sdCalcRest};
 document.querySelectorAll('.ni,.bni').forEach(function(b){b.addEventListener('click',function(){nav(b.dataset.p);});});
 nav('dash');
 })();
