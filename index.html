@@ -1048,7 +1048,7 @@ function mbClose(){
 
 function doBackup(){
   var keys=['kgv_extra','kgv_del','kgv_e_ov','kgv_o','kgv_o25','kgv_nv2','kgv_nv_ov',
-    'kgv_sl2','kgv_ku2','kgv_mb_ov','kgv_c','kgv_notizen','kgv_schuldner','kgv_year','kgv_arch'];
+    'kgv_sl2','kgv_ku2','kgv_mb_ov','kgv_c','kgv_notizen','kgv_schuldner','kgv_year','kgv_arch','kgv_kb_re'];
   var data={version:2,datum:new Date().toLocaleDateString('de-DE'),ts:Date.now()};
   keys.forEach(function(k){var v=lsGet(k);if(v!==null&&v!==undefined)data[k]=v;});
   var json=JSON.stringify(data,null,2);
@@ -1065,7 +1065,7 @@ function doRestore(file){
     try{
       var data=JSON.parse(e.target.result);
       var keys=['kgv_extra','kgv_del','kgv_e_ov','kgv_o','kgv_o25','kgv_nv2','kgv_nv_ov',
-        'kgv_sl2','kgv_ku2','kgv_mb_ov','kgv_c','kgv_notizen','kgv_schuldner','kgv_year','kgv_arch'];
+        'kgv_sl2','kgv_ku2','kgv_mb_ov','kgv_c','kgv_notizen','kgv_schuldner','kgv_year','kgv_arch','kgv_kb_re'];
       keys.forEach(function(k){if(data[k]!==undefined)lsSet(k,data[k]);else localStorage.removeItem(k);});
       alert('Backup vom '+( data.datum||'?')+' erfolgreich wiederhergestellt. Seite wird neu geladen.');
       location.reload();
@@ -1092,7 +1092,7 @@ function ghSave(){
   var token=localStorage.getItem('kgv_gh_token');
   if(!token){alert('Bitte zuerst einen GitHub Token eingeben.');return;}
   var el=document.getElementById('gh-status');if(el)el.textContent='Speichern…';
-  var keys=['kgv_extra','kgv_del','kgv_e_ov','kgv_o','kgv_o25','kgv_nv2','kgv_nv_ov','kgv_sl2','kgv_ku2','kgv_mb_ov','kgv_c','kgv_notizen','kgv_schuldner','kgv_year','kgv_arch'];
+  var keys=['kgv_extra','kgv_del','kgv_e_ov','kgv_o','kgv_o25','kgv_nv2','kgv_nv_ov','kgv_sl2','kgv_ku2','kgv_mb_ov','kgv_c','kgv_notizen','kgv_schuldner','kgv_year','kgv_arch','kgv_kb_re'];
   var data={version:2,datum:new Date().toLocaleDateString('de-DE'),ts:Date.now()};
   keys.forEach(function(k){var v=lsGet(k);if(v!==null&&v!==undefined)data[k]=v;});
   function doSave(gistId){
@@ -1143,7 +1143,7 @@ function ghLoad(){
       var content=d.files['kgv-daten.json']&&d.files['kgv-daten.json'].content;
       if(!content)throw new Error('Datei nicht im Gist gefunden');
       var data=JSON.parse(content);
-      var keys=['kgv_extra','kgv_del','kgv_e_ov','kgv_o','kgv_o25','kgv_nv2','kgv_nv_ov','kgv_sl2','kgv_ku2','kgv_mb_ov','kgv_c','kgv_notizen','kgv_schuldner','kgv_year','kgv_arch'];
+      var keys=['kgv_extra','kgv_del','kgv_e_ov','kgv_o','kgv_o25','kgv_nv2','kgv_nv_ov','kgv_sl2','kgv_ku2','kgv_mb_ov','kgv_c','kgv_notizen','kgv_schuldner','kgv_year','kgv_arch','kgv_kb_re'];
       keys.forEach(function(k){if(data[k]!==undefined)lsSet(k,data[k]);else localStorage.removeItem(k);});
       localStorage.setItem('kgv_gh_ts',Date.now());
       localStorage.setItem('kgv_gh_gist',gistId);
